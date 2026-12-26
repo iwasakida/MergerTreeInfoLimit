@@ -1,0 +1,6 @@
+level,n_obs_features,best_epoch,best_val_loss,train_seconds
+L0_Prior,1,48,-3.686797797679901,1809.4
+L1_Basic,3,45,-3.8609910905361176,1753.5
+L2_PopStruct,9,36,-4.157173156738281,1582.6
+L3_Env,13,41,-4.07115712761879,1707.3
+L4_Kinematics,18,36,-4.124322861433029,1485.3
