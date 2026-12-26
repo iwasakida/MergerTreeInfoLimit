@@ -2,7 +2,7 @@
 
 **条件付き Tree-GNN によるバリオン付き銀河合体ツリーの生成と「観測量の情報限界（縮退）」の可視化**
 
-[English README](README.md) · [論文ドラフト (LaTeX)](paper/manuscript.tex) · [日本語要旨・章立て](paper/OUTLINE_JA.md) · [詳細実験レポート](results/SUMMARY_REPORT.md) · [研究計画](RESEARCH_PLAN.md)
+**[論文 PDF を開く (manuscript.pdf)](paper/manuscript.pdf)** · [English README](README.md) · [LaTeX ソース](paper/manuscript.tex) · [日本語要旨・章立て](paper/OUTLINE_JA.md) · [詳細実験レポート](results/SUMMARY_REPORT.md) · [研究計画](RESEARCH_PLAN.md)
 
 ---
 

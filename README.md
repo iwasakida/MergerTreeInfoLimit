@@ -2,7 +2,7 @@
 
 **Mapping the Information Limits of Galaxy Observables in Reconstructing Baryonic Merger Trees with Conditional Tree-GNNs**
 
-[日本語 README はこちら (README.ja.md)](README.ja.md) · [Paper Draft (LaTeX)](paper/manuscript.tex) · [Japanese Outline & Abstract](paper/OUTLINE_JA.md) · [Detailed Report](results/SUMMARY_REPORT.md)
+**[Open Manuscript PDF](paper/manuscript.pdf)** · [LaTeX Source](paper/manuscript.tex) · [日本語 README](README.ja.md) · [Japanese Outline & Abstract](paper/OUTLINE_JA.md) · [Detailed Report](results/SUMMARY_REPORT.md)
 
 ---
 
