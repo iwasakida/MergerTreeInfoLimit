@@ -1,32 +1,35 @@
-\documentclass[11pt,twocolumn]{article}
-
-\usepackage[margin=0.8in]{geometry}
-\usepackage{amsmath,amssymb}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{natbib}
-\usepackage{hyperref}
+\documentclass[10pt]{article}
+\usepackage[a4paper,left=21mm,right=21mm,top=20mm,bottom=22mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype,graphicx,booktabs,amsmath}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[round]{natbib}
+\usepackage[colorlinks=true,allcolors=blue!45!black]{hyperref}
 \usepackage{xcolor}
-\usepackage{microtype}
-
+\usepackage{placeins}
 \hypersetup{
-  colorlinks=true,
-  linkcolor=blue!60!black,
-  citecolor=blue!60!black,
-  urlcolor=blue!60!black
+  pdftitle={Mapping the Information Limits of Galaxy Observables in Reconstructing Baryonic Merger Trees with Conditional Tree-GNNs},
+  pdfauthor={Daiki Iwasaki}
 }
+\setlength{\parskip}{.3em}
+\setlength{\parindent}{1em}
+\setcounter{topnumber}{3}
+\renewcommand{\topfraction}{.93}
+\renewcommand{\textfraction}{.06}
 
-\title{\textbf{Mapping the Information Limits of Galaxy Observables in Reconstructing Baryonic Merger Trees with Conditional Tree-GNNs}}
-
+\title{\bfseries Mapping the Information Limits of Galaxy Observables\\[-.08em]
+\large Reconstructing Baryonic Merger Trees with Conditional Tree-GNNs}
 \author{Daiki Iwasaki}
-\date{December 2026}
+\date{Research draft (December 2026)}
 
 \begin{document}
 \maketitle
+\vspace{-1.2em}
 
 \begin{abstract}
 Because extragalactic observations capture each galaxy at only a single snapshot in cosmic time, reconstructing its hierarchical merger history from present-day observables is an intrinsically ill-posed, one-to-many inverse problem. Recent machine learning approaches have largely bifurcated into forward dark-matter merger tree emulators conditioned on halo properties and inverse models predicting scalar assembly summaries. Here we bridge this gap by introducing an autoregressive Conditional Tree Graph Neural Network (Conditional Tree-GNN) that directly generates calibrated posterior ensembles of pruned baryonic merger trees $p(T \mid x_{\mathrm{obs}})$ over 7\,Gyr of lookback time from single-epoch galaxy observables across multiple redshifts ($z_{\mathrm{obs}} \in \{0.0, 0.5, 1.0\}$). Each generated tree jointly captures the main progenitor branch evolution ($\Delta\log_{10} M_*$, $f_{\mathrm{gas}}$, $\log_{10}\mathrm{sSFR}$, $\log_{10} Z_*$) and discrete merging branches with stellar mass ratios $\mu \ge 0.05$ and secondary gas fractions distinguishing wet and dry mergers. Using 9,858 galaxies from IllustrisTNG TNG100-1 under a strict spatial-block, FoF-group, and cross-redshift lineage-disjoint split (1,438 test galaxies; 460,160 generated posterior trees across five tiers), we systematically quantify how adding observables breaks degeneracy along a five-tier ladder: epoch prior (L0), basic mass and sSFR (L1), stellar populations, structure, and gas fraction (L2), environment (L3), and stellar kinematics plus 3D shape (L4). All five tiers achieve well-calibrated posteriors (80\% credible interval coverage of 79--84\%). We find a sharp physical division of observational information: (i) L2 doubles the CRPS skill on stellar mass assembly relative to L1 (peak 0.489 vs.\ 0.213) and reduces half-mass formation time ($t_{50}$) CRPS by 42\% (0.589 to 0.342\,Gyr); (ii) L3 environment specifically breaks long-timescale ($t_{\mathrm{lb}} \ge 4$\,Gyr) degeneracy in gas-fraction history ($+0.04$ to $+0.05$ CRPS skill over L2); and (iii) L4 stellar kinematics unlocks major-merger ($\mu \ge 0.25$) reconstruction across every lookback window, boosting 0--1\,Gyr AUROC from 0.834 (L3) to 0.883 ($+0.275$ over L0) and breaking the 0.50 CRPS skill barrier on recent mass growth. Finally, zero-shot cross-validation on 480 galaxies from the $8\times$ coarser-resolution TNG300-1 box demonstrates that stellar mass assembly (80.4\% coverage), $t_{50}$ (CRPS 0.324\,Gyr), metallicity (78.1\% coverage), and major mergers (0--2\,Gyr AUROC 0.909) transfer robustly across resolution, whereas gas fraction and sSFR suffer clear resolution-driven calibration drops ($\approx 65\%$ coverage).
 \end{abstract}
+\noindent\textbf{Key words:} galaxies: evolution --- galaxies: interactions --- galaxies: formation --- methods: statistical --- methods: data analysis
 
 \section{Introduction}
 \label{sec:intro}
@@ -72,7 +75,7 @@ For each galaxy at $z_{\mathrm{obs}}$, we construct a directed baryonic merger t
 \subsection{Five-Tier Observable Conditioning Ladder}
 To isolate the information content of distinct observational modalities, we define five nested conditioning sets (Table~\ref{tab:tiers}). Stellar kinematics and 3D morphological flattening are obtained by matching the TNG100-1 \texttt{stellar\_circs} supplementary catalog \citep{Genel2015} across all three snapshots, achieving a 100.0\% match rate (9,858/9,858 galaxies).
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Five-tier observational conditioning ladder evaluated on TNG100-1 ($N = 9,858$ galaxies). Each tier strictly nests all previous observables.}
 \label{tab:tiers}
@@ -87,7 +90,7 @@ L3 & \texttt{L3\_Env} & 13 & L2 $+$ central/satellite flag, $\log_{10} M_{200c}$
 L4 & \texttt{L4\_Kinematics} & 18 & L3 $+$ circularity fractions ($\epsilon>0.7$, $2\times\epsilon<0$, net $\epsilon>0.7 - \epsilon<-0.7$), $\log_{10} j_*$, 3D flattening $c/a$ \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
 \section{Conditional Autoregressive Tree-GNN}
 \label{sec:method}
@@ -131,7 +134,7 @@ We assess posterior quality and information limits using three complementary dia
 \subsection{Posterior Calibration and Tree-Level Fidelity}
 Table~\ref{tab:fidelity} summarizes test-set calibration and physical tree statistics across all five tiers. Every tier exhibits well-calibrated uncertainty quantification: 80\% credible interval coverage lies within 79.1--84.7\% across all four MPB tracks, and PIT distributions remain nearly uniform (Figure~\ref{fig:redshift_cal}b). Crucially, the generated ensembles reproduce the global demographics of TNG100-1 merger trees, including overall merger rate ($0.56\text{--}0.68\,\mathrm{Gyr}^{-1}$ vs.\ true $0.606\,\mathrm{Gyr}^{-1}$), major-merger fraction (37.9\% for L4 vs.\ true 37.5\%), wet-merger fraction (97.1\% vs.\ true 96.2\%), and median half-mass formation time $t_{50}$ (3.534\,Gyr for L2 vs.\ true 3.534\,Gyr). Figure~\ref{fig:examples} illustrates four individual $z=0$ test galaxies, visually demonstrating how conditioned posterior fans remain tight at small lookback times and smoothly flare toward the prior envelope at larger $t_{\mathrm{lb}}$.
 
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \caption{Posterior calibration and tree-level physical fidelity on the 1,438 independent TNG100-1 test galaxies ($S=64$ sampled trees per galaxy per tier).}
 \label{tab:fidelity}
@@ -148,14 +151,14 @@ True TNG100-1 & --- & (80.0\%) & (80.0\%) & 3.534 (3.719) & --- & 0.606 & 37.5\%
 \texttt{L4\_Kinematics} & $-4.124$ & \textbf{81.0\%} & \textbf{80.5\%} & 3.334 (2.877) & 0.367 & 0.659 & \textbf{37.9\%} \\
 \bottomrule
 \end{tabular}
-\end{table*}
+\end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{../figures/fig1_info_limit_curves.pdf}
   \caption{Information limit curves (CRPS skill relative to epoch prior L0, with 95\% galaxy-bootstrap confidence bands) across lookback time $t_{\mathrm{lb}}$ for all four MPB baryonic tracks on the 1,438 independent TNG100-1 test galaxies. Adding stellar populations and structure (L2) more than doubles mass-assembly skill over L1; adding environment (L3) specifically improves long-timescale ($t_{\mathrm{lb}} \ge 4$\,Gyr) gas-fraction reconstruction; adding stellar kinematics and 3D shape (L4) surpasses all lower tiers on recent stellar mass assembly ($0.5\text{--}3.5$\,Gyr), breaking the 0.50 skill threshold. The slight step at $t_{\mathrm{lb}} = 5.5$\,Gyr reflects $z_{\mathrm{obs}}=1.0$ galaxies reaching the cosmic-age validity floor.}
   \label{fig:info_curves}
-\end{figure*}
+\end{figure}
 
 \subsection{Observable Information Limits Across L0--L4}
 Figure~\ref{fig:info_curves} presents our primary scientific result: the continuous information gain curves across lookback time for all four MPB tracks. Three distinct physical regimes emerge:
@@ -170,12 +173,12 @@ Figure~\ref{fig:mergers} and Table~\ref{tab:mergers} quantify how well discrete 
 
 In non-overlapping 1\,Gyr sliding windows (Table~\ref{tab:mergers}), the marginal gain $\Delta\mathrm{AUROC} = \mathrm{AUROC}_{\mathrm{L4}} - \mathrm{AUROC}_{\mathrm{L0}}$ decays cleanly with lookback time: $+0.275$ (0--1\,Gyr) $\to$ $+0.169$ (1--2\,Gyr) $\to$ $+0.129$ (2--3\,Gyr) $\to$ $+0.056$ (3--4\,Gyr) $\to$ $+0.026$ (4--5\,Gyr) $\to$ $+0.014$ (6--7\,Gyr), directly charting the fading dynamical memory of major mergers. By contrast, dry mergers ($f_{\mathrm{gas,sec}} < 0.2$) remain strongly constrained across all windows (AUROC 0.87--0.93; Figure~\ref{fig:mergers}b) because they predominantly occur in massive, quiescent, early-type hosts in dense environments.
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=0.96\textwidth]{../figures/fig2_merger_degeneracy_map.pdf}
   \caption{Merger event information limits on the 1,438 TNG100-1 test galaxies. (a) Cumulative lookback-window $[0, T]$ AUROC for major ($\mu \ge 0.25$, solid) and any ($\mu \ge 0.05$, dashed) mergers across L1--L4. Adding stellar kinematics (L4, purple diamonds) yields the highest major-merger AUROC across every window. (b) Merger-type $\times$ lookback-window AUROC map for L3 (+Env), illustrating strong detectability of dry mergers and gradual decay toward degeneracy at large lookback times.}
   \label{fig:mergers}
-\end{figure*}
+\end{figure}
 
 \begin{table}[t]
 \centering
@@ -200,19 +203,19 @@ Window & L0 & L1 & L2 & L3 & L4 \\
 \subsection{Multi-Redshift Information Horizons}
 Figure~\ref{fig:redshift_cal}a dissects the $\Delta\log_{10} M_*$ CRPS skill by observation epoch ($z_{\mathrm{obs}} = 0.0, 0.5, 1.0$, $\approx 480$ test galaxies each). A clear cosmological scaling emerges: at $z_{\mathrm{obs}} = 1.0$, short-term predictability peaks highest (0.55 at 1.0\,Gyr) but plunges rapidly to 0.09 by 5.0\,Gyr as galaxies approach the early universe; at $z_{\mathrm{obs}} = 0.5$, skill peaks at 0.49 (1.5\,Gyr) and decays smoothly to 0.11 at 7.0\,Gyr; at $z_{\mathrm{obs}} = 0.0$, skill rises more gradually and persists at 0.35--0.37 across 3--7\,Gyr, reflecting the longer dynamical and star-formation timescales of low-redshift galaxies.
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{../figures/fig3_redshift_and_calibration.pdf}
   \caption{(a) Multi-redshift information horizon for $\Delta\log_{10} M_*(t_{\mathrm{lb}})$ evaluated separately at $z_{\mathrm{obs}} = 0.0$ (481 galaxies), $z_{\mathrm{obs}} = 0.5$ (464 galaxies), and $z_{\mathrm{obs}} = 1.0$ (493 galaxies). Higher-redshift galaxies exhibit stronger short-term predictability but a much shorter memory horizon in Gyr. (b) Posterior PIT distributions across all four MPB tracks, confirming well-calibrated uncertainty quantification (80\% coverage within 81--85\%).}
   \label{fig:redshift_cal}
-\end{figure*}
+\end{figure}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{../figures/fig4_posterior_tree_examples.pdf}
   \caption{Example posterior stellar-mass assembly trajectories for four $z_{\mathrm{obs}} = 0$ TNG100-1 test galaxies. Shaded gray bands show the L0 prior (16--84\%); green bands show L3 posterior ensembles (16--84\% and 5--95\%, $S=64$ trees) with dashed median; solid black curves show true TNG100-1 MPBs with red stars marking true major mergers ($\mu \ge 0.25$). Posteriors tighten sharply at small $t_{\mathrm{lb}}$ and flare outward as observational information fades.}
   \label{fig:examples}
-\end{figure*}
+\end{figure}
 
 \subsection{Zero-Shot Cross-Validation on TNG300-1}
 To test robustness under resolution and volume/mass-regime shifts, we evaluate our TNG100-1-trained models zero-shot (without any retraining or fine-tuning) on 480 mass-stratified galaxies ($\log_{10} M_* \in [9.5, 12.5]$, 160 per snapshot at $z=0.0, 0.5, 1.0$) from TNG300-1, which has a $20\times$ larger volume and $8\times$ coarser baryonic mass resolution.
@@ -240,12 +243,12 @@ $\log_{10}\mathrm{sSFR}$ 80\% Cov. & 79.5\% & 65.1\% \\
 \end{tabular}
 \end{table}
 
-\begin{figure*}[t]
+\begin{figure}[t]
   \centering
   \includegraphics[width=0.95\textwidth]{../figures/fig5_tng300_cross_validation.pdf}
   \caption{Zero-shot cross-validation comparing in-domain TNG100-1 test performance (solid curves) against zero-shot evaluation on 480 galaxies from the $8\times$ coarser-resolution TNG300-1 box (dashed curves) for L1 and L2. Stellar mass assembly and gas-fraction skill curves transfer cleanly across simulation resolution, while empirical coverage diagnostics (Table~\ref{tab:tng300}) isolate resolution-driven shifts specifically in $f_{\mathrm{gas}}$ and $\log_{10}\mathrm{sSFR}$.}
   \label{fig:tng300}
-\end{figure*}
+\end{figure}
 
 \section{Discussion and Limitations}
 \label{sec:discussion}
