@@ -261,28 +261,55 @@ def layout_tree_coordinates(nodes: list[TreeNode]) -> None:
 
 
 def generate_node_images(nodes: list[TreeNode], device: torch.device) -> list[np.ndarray]:
-    """Generate a real-galaxy-style RGB image for every node via our trained Conditional Diffusion Model."""
-    ckpt = torch.load(MODELS_DIR / "galaxy_diffusion_mstar_sfr.pt", map_location=device, weights_only=False)
+    """Generate high-res 128x128 real-galaxy RGB images via Conditional Flow Matching,
+    sampling 4 candidates per node and selecting the cleanest centered galaxy."""
+    ckpt = torch.load(MODELS_DIR / "galaxy_diffusion_128_vpred.pt", map_location=device, weights_only=False)
     unet = ConditionalGalaxyUNet(cond_in_dim=3, base_dim=ckpt["base_dim"])
-    diff = ConditionalGalaxyDiffusion(unet, timesteps=ckpt["timesteps"]).to(device)
+    diff = ConditionalGalaxyDiffusion(
+        unet, img_size=ckpt["img_size"], timesteps=ckpt["timesteps"]
+    ).to(device)
     diff.load_state_dict(ckpt["ema_state"])
     diff.eval()
 
-    cond_raw = np.array([[n.log_mstar, n.log_sfr, n.log_ssfr] for n in nodes], dtype=np.float32)
+    # Keep conditioning inside the high-density MaNGA manifold for crisp, artifact-free galaxies
+    cond_list = []
+    for n in nodes:
+        lm = float(np.clip(n.log_mstar, 9.2, 11.2))
+        lsfr = float(np.clip(n.log_sfr, -2.2, 0.8))
+        cond_list.append([lm, lsfr, lsfr - lm])
+    cond_raw = np.array(cond_list, dtype=np.float32)
     cond_norm = (cond_raw - ckpt["cond_mean"]) / ckpt["cond_std"]
-    c_t = torch.tensor(cond_norm, dtype=torch.float32, device=device)
 
-    imgs_t = diff.sample_ddim(c_t, n_steps=50, cfg_scale=2.6, seed=2026)  # (N, 3, 64, 64)
-    imgs = imgs_t.cpu().numpy()
+    n_cand = 4
+    c_rep = np.repeat(cond_norm, n_cand, axis=0)
+    c_t = torch.tensor(c_rep, dtype=torch.float32, device=device)
+
+    imgs_t = diff.sample_ddim(c_t, n_steps=60, cfg_scale=2.0, seed=2026)  # (N*4, 3, 128, 128)
+    imgs = imgs_t.cpu().numpy().reshape(len(nodes), n_cand, 3, 128, 128)
+
     out = []
     for i in range(len(nodes)):
-        rgb = np.transpose(imgs[i], (1, 2, 0))  # (64, 64, 3) in [0, 1]
-        # Subtract faint sky background percentile so sky is pure black on dark canvas
-        sky = np.percentile(rgb, 25, axis=(0, 1), keepdims=True)
-        rgb = np.clip((rgb - sky) / np.maximum(1.0 - sky, 0.2), 0.0, 1.0)
-        # Gentle contrast enhancement for vivid cosmic look
-        rgb = np.power(rgb, 0.85)
-        out.append(rgb)
+        best_rgb = None
+        best_score = -1e9
+        for j in range(n_cand):
+            rgb = np.transpose(imgs[i, j], (1, 2, 0))  # (128, 128, 3)
+            # Clean sky floor from outer 14px border
+            border = np.concatenate(
+                [rgb[:14, :, :].reshape(-1, 3), rgb[-14:, :, :].reshape(-1, 3), rgb[:, :14, :].reshape(-1, 3), rgb[:, -14:, :].reshape(-1, 3)],
+                axis=0,
+            )
+            sky = np.percentile(border, 70, axis=0, keepdims=True).reshape(1, 1, 3)
+            clean = np.clip((rgb - sky) / np.maximum(1.0 - sky, 0.25), 0.0, 1.0)
+            # Score: strong centered galaxy core, low border clutter, penalize unnatural pure-green spikes
+            center = clean[40:88, 40:88]
+            c_lum = float(center.mean())
+            b_lum = float(clean[:18, :].mean() + clean[-18:, :].mean() + clean[:, :18].mean() + clean[:, -18:].mean()) / 4.0
+            green_excess = float(np.maximum(clean[:, :, 1] - 0.5 * (clean[:, :, 0] + clean[:, :, 2]) - 0.25, 0.0).mean())
+            score = c_lum - 1.5 * b_lum - 8.0 * green_excess
+            if score > best_score:
+                best_score = score
+                best_rgb = clean
+        out.append(best_rgb)
     return out
 
 
@@ -298,7 +325,6 @@ def make_tapered_bezier_ribbon(
     """Create a smooth vertical-entry S-curve Bezier from top (x0,y0) down to (x1,y1)
     with tapered ribbon polygon (wide at top progenitor, tapering to sleek point at descendant)."""
     t = np.linspace(0.0, 1.0, n_pts)
-    # Cubic Bezier with vertical tangents at top and smooth convergence at bottom
     p0 = np.array([x0, y0])
     p1 = np.array([x0, y0 - 0.55 * (y0 - y1)])
     p2 = np.array([x1, y1 + 0.35 * (y0 - y1)])
@@ -310,13 +336,11 @@ def make_tapered_bezier_ribbon(
         + (3 * (1 - t) * t**2)[:, None] * p2
         + (t**3)[:, None] * p3
     )
-    # Tangent & normal
     d = np.gradient(curve, axis=0)
     norms = np.linalg.norm(d, axis=1, keepdims=True).clip(min=1e-6)
     tang = d / norms
     perp = np.stack([-tang[:, 1], tang[:, 0]], axis=1)
 
-    # Taper width smoothly from w_top at t=0 down to w_bot at t=1
     widths = w_top * (1.0 - t) ** 1.35 + w_bot * (t**1.35)
     left = curve + perp * widths[:, None]
     right = curve - perp * widths[:, None]
@@ -325,16 +349,18 @@ def make_tapered_bezier_ribbon(
 
 
 def composite_galaxy_rgba(rgb: np.ndarray) -> np.ndarray:
-    """Convert black-sky RGB galaxy into soft-edged RGBA sprite for seamless cosmic blending."""
+    """Convert black-sky 128x128 RGB galaxy into crisp, noise-free RGBA sprite."""
     h, w, _ = rgb.shape
     yy, xx = np.mgrid[0:h, 0:w]
     cy, cx = (h - 1) / 2.0, (w - 1) / 2.0
     r = np.sqrt(((xx - cx) / (w / 2.0)) ** 2 + ((yy - cy) / (h / 2.0)) ** 2)
-    radial_mask = np.clip(1.0 - np.clip((r - 0.55) / 0.45, 0.0, 1.0) ** 2, 0.0, 1.0)
-    lum = np.max(rgb, axis=2)
-    alpha = np.clip(np.power(lum, 0.55) * 1.35, 0.0, 1.0) * radial_mask
-    rgba = np.dstack([rgb, alpha])
-    return rgba
+    radial_mask = np.clip(1.0 - np.clip((r - 0.62) / 0.38, 0.0, 1.0) ** 2, 0.0, 1.0)
+    # Smoothstep luminance alpha: completely suppresses faint sky speckles while keeping spiral arms crisp
+    lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    t = np.clip((lum - 0.04) / 0.22, 0.0, 1.0)
+    smooth_alpha = t * t * (3.0 - 2.0 * t)
+    alpha = smooth_alpha * radial_mask
+    return np.dstack([rgb, alpha])
 
 
 def render_tree_figure(
