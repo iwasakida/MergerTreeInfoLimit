@@ -263,7 +263,7 @@ class SuperResFlow128(nn.Module):
         b = x_hr.shape[0]
         device = x_hr.device
         # Conditioning noise augmentation on x_lr for robustness to Stage-1 generations
-        noise_lvl = torch.rand((b, 1, 1, 1), device=device) * 0.04
+        noise_lvl = torch.rand((b, 1, 1, 1), device=device) * 0.03
         x_lr_aug = (x_lr + noise_lvl * torch.randn_like(x_lr)).clamp(-1.0, 1.0)
         x_lr_up = F.interpolate(x_lr_aug, size=(128, 128), mode="bicubic", align_corners=False).clamp(-1.0, 1.0)
 
@@ -272,7 +272,22 @@ class SuperResFlow128(nn.Module):
         tv = t.view(b, 1, 1, 1)
         xt = (1.0 - tv) * x_hr + tv * eps
         v_pred = self.unet(xt, x_lr_up, t, cond_vec)
-        return F.mse_loss(v_pred, eps - x_hr)
+        flow_loss = F.mse_loss(v_pred, eps - x_hr)
+
+        # High-frequency spatial gradient loss on implied x0_pred = xt - t * v_pred
+        # Directly preserves sharp spiral arms, dust lanes, and HII knots instead of blurring!
+        x0_pred = (xt - tv * v_pred).clamp(-1.0, 1.0)
+        dx_pred = x0_pred[:, :, :, 1:] - x0_pred[:, :, :, :-1]
+        dy_pred = x0_pred[:, :, 1:, :] - x0_pred[:, :, :-1, :]
+        dx_true = x_hr[:, :, :, 1:] - x_hr[:, :, :, :-1]
+        dy_true = x_hr[:, :, 1:, :] - x_hr[:, :, :-1, :]
+        # Weight gradient loss stronger at low/mid noise (1 - t)
+        w_grad = (1.0 - tv).detach()
+        grad_loss = (
+            (w_grad * (dx_pred - dx_true).abs()).mean()
+            + (w_grad * (dy_pred - dy_true).abs()).mean()
+        )
+        return flow_loss + 0.25 * grad_loss
 
     @torch.no_grad()
     def sample(self, x_lr: torch.Tensor, cond_vec: torch.Tensor, n_steps: int = 35, seed: int | None = None) -> torch.Tensor:

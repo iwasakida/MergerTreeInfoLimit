@@ -41,12 +41,12 @@ def quantile_align_tng_to_manga(
     manga_mstar: np.ndarray,
     manga_ssfr: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Map TNG100-1 (log M*, log sSFR) into the MaNGA real-galaxy distribution via empirical
-    quantile alignment, eliminating the ~1.0 dex aperture/definition offset between TNG and MaNGA."""
+    """Map TNG100-1 (log M*, log sSFR) into the dense MaNGA core manifold [8%, 88%],
+    preventing nodes from piling up at the extreme starburst edge."""
     q_m = np.array([np.mean(tng_ref_mstar <= val) for val in tng_mstar])
     q_s = np.array([np.mean(tng_ref_ssfr <= val) for val in tng_ssfr])
-    q_m = np.clip(q_m, 0.05, 0.95)
-    q_s = np.clip(q_s, 0.05, 0.95)
+    q_m = np.clip(q_m, 0.08, 0.92)
+    q_s = np.clip(q_s, 0.08, 0.88)
     m_aligned = np.quantile(manga_mstar, q_m).astype(np.float32)
     ssfr_aligned = np.quantile(manga_ssfr, q_s).astype(np.float32)
     sfr_aligned = (m_aligned + ssfr_aligned).astype(np.float32)
@@ -62,13 +62,18 @@ def sample_diverse_gnn_tree(device: torch.device) -> tuple[list[TreeNode], dict]
     t_grid_t = torch.tensor(t_grid, dtype=torch.float32, device=device)
     snaps = pd.read_csv(DERIVED_DIR / "snapshots.csv")
 
-    # Search top 12 massive z=0 test galaxies to find a rich 3-4 merger posterior tree (12-16 nodes)
+    # Select a massive green-valley / transitioning z=0 test galaxy so the GNN tree naturally spans
+    # blue star-forming high-z spirals -> barred/inclined mid-z disks -> warm golden z=0 galaxy!
     z0_test = meta[
         (meta["split"] == "test")
         & (meta["snap"] == 99)
-        & (meta["log_mstar"] >= 10.6)
+        & (meta["log_mstar"] >= 10.7)
         & (meta["log_mstar"] <= 11.4)
+        & (meta["log_ssfr"] >= -11.6)
+        & (meta["log_ssfr"] <= -10.2)
     ].copy()
+    if len(z0_test) < 5:
+        z0_test = meta[(meta["split"] == "test") & (meta["snap"] == 99) & (meta["log_mstar"] >= 10.6)].copy()
     z0_test = z0_test.sort_values("log_mstar", ascending=False).head(15)
 
     m_l4, ck_l4 = load_tree_gnn("L4_Kinematics", device)
@@ -212,46 +217,47 @@ def generate_cascaded_node_images(nodes: list[TreeNode], device: torch.device) -
     cond_raw = np.stack([m_al, sfr_al, ssfr_al], axis=1).astype(np.float32)
     cond_norm = (cond_raw - ck1["cond_mean"]) / ck1["cond_std"]
 
-    # Sample 4 candidates per node in Stage 1, pick cleanest centered galaxy, then super-resolve to 128x128!
+    # Sample 4 candidates per node in Stage 1 + super-resolve all 4 in Stage 2, then pick the
+    # SHARPEST well-centered galaxy (using spatial gradient energy — favors crisp spirals & disks, NOT blobs!)
     n_cand = 4
     c_rep = torch.tensor(np.repeat(cond_norm, n_cand, axis=0), dtype=torch.float32, device=device)
-    x64_all = s1.sample(c_rep, n_steps=50, cfg_scale=2.0, seed=777)  # (N*4, 3, 64, 64) in [-1, 1]
-    x64_np = ((x64_all.clamp(-1.0, 1.0) + 1.0) * 0.5).cpu().numpy().reshape(len(nodes), n_cand, 3, 64, 64)
+    x64_all = s1.sample(c_rep, n_steps=50, cfg_scale=1.75, seed=777)
+    imgs_128_all = s2.sample(x64_all, c_rep, n_steps=40, seed=888).cpu().numpy()
+    imgs_128_all = np.transpose(imgs_128_all, (0, 2, 3, 1)).reshape(len(nodes), n_cand, 128, 128, 3)
 
-    best_x64 = []
-    for i in range(len(nodes)):
-        best_j, best_sc = 0, -1e9
-        for j in range(n_cand):
-            rgb = np.transpose(x64_np[i, j], (1, 2, 0))
-            c_lum = float(rgb[20:44, 20:44].mean())
-            b_lum = float(rgb[:8, :].mean() + rgb[-8:, :].mean() + rgb[:, :8].mean() + rgb[:, -8:].mean()) / 4.0
-            sc = c_lum - 2.0 * b_lum
-            if sc > best_sc:
-                best_sc = sc
-                best_j = j
-        best_x64.append(x64_all[i * n_cand + best_j])
-
-    x64_sel = torch.stack(best_x64, dim=0)
-    c_t = torch.tensor(cond_norm, dtype=torch.float32, device=device)
-    imgs_128 = s2.sample(x64_sel, c_t, n_steps=35, seed=888).cpu().numpy()  # (N, 3, 128, 128) in [0, 1]
+    h, w = 128, 128
+    yy, xx = np.mgrid[0:h, 0:w]
+    r = np.sqrt(((xx - (w - 1) / 2.0) / (w / 2.0)) ** 2 + ((yy - (h - 1) / 2.0) / (h / 2.0)) ** 2)
+    vig = np.clip(1.0 - np.clip((r - 0.72) / 0.28, 0.0, 1.0) ** 2, 0.0, 1.0)
 
     out = []
     for i in range(len(nodes)):
-        rgb = np.transpose(imgs_128[i], (1, 2, 0))
-        # Very gentle radial vignette only near outer edge (r > 0.72) -> preserves 100% of spiral arms!
-        h, w, _ = rgb.shape
-        yy, xx = np.mgrid[0:h, 0:w]
-        r = np.sqrt(((xx - (w - 1) / 2.0) / (w / 2.0)) ** 2 + ((yy - (h - 1) / 2.0) / (h / 2.0)) ** 2)
-        vig = np.clip(1.0 - np.clip((r - 0.70) / 0.30, 0.0, 1.0) ** 2, 0.0, 1.0)
-        rgb = np.clip(rgb * vig[:, :, None], 0.0, 1.0)
-        out.append(rgb)
+        best_rgb = None
+        best_sc = -1e9
+        for j in range(n_cand):
+            rgb = np.clip(imgs_128_all[i, j] * vig[:, :, None], 0.0, 1.0)
+            gray = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+            # Structural sharpness (Sobel gradient magnitude in central 84x84)
+            gx = np.diff(gray[22:106, 22:106], axis=1)
+            gy = np.diff(gray[22:106, 22:106], axis=0)
+            sharp = float(np.mean(gx**2) + np.mean(gy**2))
+            # Must have bright nucleus near center (within inner 32x32)
+            core_peak = float(gray[48:80, 48:80].max())
+            # Penalize stray bright foreground star at edge
+            edge_max = float(max(gray[:14, :].max(), gray[-14:, :].max(), gray[:, :14].max(), gray[:, -14:].max()))
+            sc = 120.0 * sharp + 0.5 * core_peak - 1.2 * edge_max
+            if sc > best_sc:
+                best_sc = sc
+                best_rgb = rgb
+        out.append(best_rgb)
     return out
 
 
 def soft_galaxy_rgba(rgb: np.ndarray) -> np.ndarray:
-    """Gentle optical alpha preserving delicate outer spiral arms and halos with zero hard edges."""
-    lum = np.max(rgb, axis=2)
-    alpha = np.clip(np.power(lum, 0.65) * 1.15, 0.0, 1.0)
+    """Clean optical alpha: pure transparent below faint sky floor (no cotton-ball fog),
+    smooth linear rise across delicate spiral arms and disks."""
+    lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    alpha = np.clip((lum - 0.025) / 0.14, 0.0, 1.0) ** 0.85
     return np.dstack([rgb, alpha])
 
 
