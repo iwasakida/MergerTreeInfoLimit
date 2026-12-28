@@ -6,6 +6,23 @@
 
 > **Paper (Quick Access):** [**Open Manuscript PDF (`paper/manuscript.pdf`)**](paper/manuscript.pdf) · [LaTeX Source (`paper/manuscript.tex`)](paper/manuscript.tex) · [Japanese Outline (`paper/OUTLINE_JA.md`)](paper/OUTLINE_JA.md) · [Detailed Report (`results/SUMMARY_REPORT.md`)](results/SUMMARY_REPORT.md)
 
+## Conditional Merger-Tree Visualization (Tree-GNN + 256×256 Latent Flow Matching)
+
+Each merger-tree node's physical properties $(M_\star, \mathrm{SFR})$ sampled by our Conditional Tree-GNN are rendered into realistic 256×256 nearby galaxy images using our companion model [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256):
+
+![Cosmic Merger Tree visualized with Conditional Tree-GNN and 256x256 Latent Flow Matching](figures/fig_gnn_diffusion_merger_tree_clean.png)
+
+<details>
+<summary><b>View Annotated Version (Lookback Time, log M*, log SFR)</b></summary>
+
+![Annotated GNN Merger Tree with 256x256 Latent Flow Matching galaxies](figures/fig_gnn_diffusion_merger_tree_annotated.png)
+
+</details>
+
+---
+
+## Information Limits of Galaxy Observables (L0–L4)
+
 ![Information limit curves L0 through L4 showing CRPS skill gain over lookback time](figures/fig1_info_limit_curves.png)
 
 ---
@@ -49,7 +66,8 @@
 | [`paper/`](paper/) | Manuscript PDF (`manuscript.pdf`), LaTeX source (`manuscript.tex`), `references.bib`, and `OUTLINE_JA.md` |
 | [`src/tree_gnn.py`](src/tree_gnn.py) | Conditional Autoregressive Tree-GNN (4 edge types + FiLM + MDN) |
 | [`scripts/`](scripts/) | End-to-end TNG100-1 & TNG300-1 data fetch, L0–L4 training, evaluation, and figure generation (`01_`–`08_`) |
-| [`figures/`](figures/) & [`results/`](results/) | Publication PDF/PNG figures (Figs. 1–5), summary CSVs, and `SUMMARY_REPORT.md` |
+| [`figures/`](figures/) & [`results/`](results/) | Publication PDF/PNG figures (Figs. 1–5 + cosmic merger tree visualizations), summary CSVs, and `SUMMARY_REPORT.md` |
+| [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256) | Standalone repository for 256×256 galaxy image preprocessing & Conditional Latent Flow Matching |
 
 ```sh
 uv sync --python 3.12

@@ -6,6 +6,23 @@
 
 > **論文へのクイックアクセス:** [**論文 PDF を開く (`paper/manuscript.pdf`)**](paper/manuscript.pdf) · [LaTeX 原稿 (`paper/manuscript.tex`)](paper/manuscript.tex) · [日本語要旨・章立て (`paper/OUTLINE_JA.md`)](paper/OUTLINE_JA.md) · [詳細レポート (`results/SUMMARY_REPORT.md`)](results/SUMMARY_REPORT.md)
 
+## 条件付きマージャーツリーの銀河画像可視化（Tree-GNN × 256×256 Latent Flow Matching）
+
+Conditional Tree-GNN が生成した合体ツリーの各ノード物理量 $(M_\star, \mathrm{SFR})$ を、別リポジトリとして整理した 256×256 近傍銀河生成モデル [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256) に通して可視化した合体ツリーです。
+
+![Conditional Tree-GNN と 256x256 Latent Flow Matching によるコズミック・マージャーツリー可視化](figures/fig_gnn_diffusion_merger_tree_clean.png)
+
+<details>
+<summary><b>注釈付きバージョンを見る（Lookback Time・log M*・log SFR 付き）</b></summary>
+
+![注釈付き GNN マージャーツリー可視化](figures/fig_gnn_diffusion_merger_tree_annotated.png)
+
+</details>
+
+---
+
+## 観測量の情報限界（L0〜L4 階層比較）
+
 ![観測量5階層 L0-L4 による過去7 Gyr の物理履歴復元スキル（情報限界曲線）](figures/fig1_info_limit_curves.png)
 
 ---
@@ -49,7 +66,8 @@
 | [`paper/`](paper/) | 論文 PDF（`manuscript.pdf`）、LaTeX 原稿（`manuscript.tex`）、`references.bib`、`OUTLINE_JA.md` |
 | [`src/tree_gnn.py`](src/tree_gnn.py) | Conditional Autoregressive Tree-GNN 実装（4 種エッジ + FiLM + MDN） |
 | [`scripts/`](scripts/) | TNG100-1・TNG300-1 データ取得、L0〜L4 学習、評価、作図スクリプト（`01_`〜`08_`） |
-| [`figures/`](figures/)・[`results/`](results/) | 論文図（PDF/PNG, Figs. 1–5）、集計 CSV、`SUMMARY_REPORT.md` |
+| [`figures/`](figures/)・[`results/`](results/) | 論文図（PDF/PNG, Figs. 1–5 および合体ツリー可視化図）、集計 CSV、`SUMMARY_REPORT.md` |
+| [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256) | 256×256 銀河画像の前処理・Latent Flow Matching モデル本体（別リポジトリ） |
 
 ```sh
 uv sync --python 3.12
