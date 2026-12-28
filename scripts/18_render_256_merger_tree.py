@@ -31,6 +31,7 @@ sample_diverse_gnn_tree = mod14.sample_diverse_gnn_tree
 quantile_align_tng_to_manga = mod14.quantile_align_tng_to_manga
 
 DERIVED_DIR = ROOT / "data" / "derived"
+NEARBY_OK = DERIVED_DIR / "sdss_nearby_256" / "sdss_nearby_clean.parquet"
 MANGA_OK = DERIVED_DIR / "manga_crisp_256" / "manga_crisp_256_ok.parquet"
 MODELS_DIR = ROOT / "results" / "models"
 FIG_DIR = ROOT / "figures"
@@ -39,7 +40,12 @@ FIG_DIR = ROOT / "figures"
 @torch.no_grad()
 def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> list[np.ndarray]:
     tng_meta = pd.read_parquet(DERIVED_DIR / "tree_metadata.parquet")
-    manga_df = pd.read_parquet(MANGA_OK)
+    ckpt_path = MODELS_DIR / "latent_flow_256_nearby.pt"
+    if ckpt_path.exists() and NEARBY_OK.exists():
+        obs_df = pd.read_parquet(NEARBY_OK)
+    else:
+        ckpt_path = MODELS_DIR / "latent_flow_256_crisp.pt"
+        obs_df = pd.read_parquet(MANGA_OK)
 
     node_m = np.array([n.log_mstar for n in nodes], dtype=np.float32)
     node_ssfr = np.array([n.log_ssfr for n in nodes], dtype=np.float32)
@@ -49,8 +55,8 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
         node_ssfr,
         tng_meta["log_mstar"].to_numpy(dtype=np.float32),
         tng_meta["log_ssfr"].to_numpy(dtype=np.float32),
-        manga_df["log_mstar"].to_numpy(dtype=np.float32),
-        manga_df["log_ssfr"].to_numpy(dtype=np.float32),
+        obs_df["log_mstar"].to_numpy(dtype=np.float32),
+        obs_df["log_ssfr"].to_numpy(dtype=np.float32),
     )
 
     # Assign mostly face-on / moderately-inclined axis ratios (b/a = 0.66-0.90) so spiral arms & bars
@@ -66,9 +72,7 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
             ba_vals.append(float(rng.uniform(0.68, 0.90)))  # Face-on / moderately inclined spiral
     ba_arr = np.array(ba_vals, dtype=np.float32)
 
-    ckpt_path = MODELS_DIR / "latent_flow_256_crisp.pt"
-    if not ckpt_path.exists():
-        ckpt_path = MODELS_DIR / "latent_flow_256.pt"
+    print(f"Using checkpoint: {ckpt_path.name} (aligned to {len(obs_df):,} real galaxies)")
     ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     model = LatentFlowMatching256(LatentUNet32(latent_ch=4, cond_in_dim=4, base_dim=ck["base_dim"])).to(device)
     model.load_state_dict(ck["ema_state"])
@@ -102,18 +106,26 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
         for j in range(n_cand):
             rgb = np.clip(imgs_all[i, j] * vig[:, :, None], 0.0, 1.0)
             gray = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+            # Reject rare purple missing-band tint
+            br = gray > 0.14
+            if int(br.sum()) > 100:
+                rm, gm, bm = float(rgb[:, :, 0][br].mean()), float(rgb[:, :, 1][br].mean()), float(rgb[:, :, 2][br].mean())
+                if rm > 1.18 * gm and bm > 1.18 * gm:
+                    continue
             gx = np.diff(gray[36:220, 36:220], axis=1)
             gy = np.diff(gray[36:220, 36:220], axis=0)
             sharp = float(np.mean(gx**2) + np.mean(gy**2))
             core_peak = float(gray[96:160, 96:160].max())
-            edge_max = float(max(gray[:24, :].max(), gray[-24:, :].max(), gray[:, :24].max(), gray[:, -24:].max()))
-            sc = 220.0 * sharp + 0.45 * core_peak - 1.5 * edge_max
+            outer_ring = float(gray[(r > 0.78) & (r < 0.96)].mean())
+            sc = 260.0 * sharp + 0.45 * core_peak - 1.6 * outer_ring
             if sc > best_sc:
                 best_sc = sc
                 best_rgb = rgb
+        if best_rgb is None:
+            best_rgb = np.clip(imgs_all[i, 0] * vig[:, :, None], 0.0, 1.0)
         # Subtle natural local-contrast crispness boost (no haloing)
         blur = gaussian_filter(best_rgb, sigma=(1.2, 1.2, 0.0))
-        best_rgb = np.clip(best_rgb + 0.22 * (best_rgb - blur), 0.0, 1.0)
+        best_rgb = np.clip(best_rgb + 0.24 * (best_rgb - blur), 0.0, 1.0)
         out.append(best_rgb)
     return out
 
@@ -124,7 +136,7 @@ def soft_rgba_256(rgb: np.ndarray) -> np.ndarray:
     cy, cx = h // 2, w // 2
     yy, xx = np.mgrid[0:h, 0:w]
     r = np.sqrt(((xx - (w - 1) / 2.0) / (w / 2.0)) ** 2 + ((yy - (h - 1) / 2.0) / (h / 2.0)) ** 2)
-    rad_mask = np.clip(1.0 - np.clip((r - 0.68) / 0.30, 0.0, 1.0) ** 1.8, 0.0, 1.0)
+    rad_mask = np.clip(1.0 - np.clip((r - 0.58) / 0.36, 0.0, 1.0) ** 1.6, 0.0, 1.0)
 
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
     lum_s = gaussian_filter(lum, sigma=1.6)
