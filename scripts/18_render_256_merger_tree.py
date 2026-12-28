@@ -13,7 +13,7 @@ import pandas as pd
 import torch
 from diffusers import AutoencoderKL
 from matplotlib.patches import Polygon
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import binary_dilation, gaussian_filter, label
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -31,7 +31,7 @@ sample_diverse_gnn_tree = mod14.sample_diverse_gnn_tree
 quantile_align_tng_to_manga = mod14.quantile_align_tng_to_manga
 
 DERIVED_DIR = ROOT / "data" / "derived"
-MANGA_OK = DERIVED_DIR / "manga_latent_256" / "manga_256_ok.parquet"
+MANGA_OK = DERIVED_DIR / "manga_crisp_256" / "manga_crisp_256_ok.parquet"
 MODELS_DIR = ROOT / "results" / "models"
 FIG_DIR = ROOT / "figures"
 
@@ -53,20 +53,23 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
         manga_df["log_ssfr"].to_numpy(dtype=np.float32),
     )
 
-    # Assign natural face-on / moderately-inclined axis ratios b/a so spiral arms are clearly visible,
-    # with a few tilted/edge-on disks for visual variety matching real merger-tree illustrations!
-    rng = np.random.default_rng(2026)
+    # Assign mostly face-on / moderately-inclined axis ratios (b/a = 0.66-0.90) so spiral arms & bars
+    # are dramatically visible (never squashed pancakes!), with 1-2 natural tilted spirals (b/a = 0.50-0.58)
+    rng = np.random.default_rng(2027)
     ba_vals = []
     for i, n in enumerate(nodes):
         if n.node_id == 0:
-            ba_vals.append(0.84)  # Dramatic face-on giant root galaxy
-        elif i % 5 == 2:
-            ba_vals.append(float(rng.uniform(0.35, 0.48)))  # Crisp tilted/edge-on disk
+            ba_vals.append(0.86)  # Dramatic face-on giant grand-design root galaxy
+        elif i in (4, 11):
+            ba_vals.append(float(rng.uniform(0.50, 0.58)))  # Natural tilted disk (not squashed!)
         else:
-            ba_vals.append(float(rng.uniform(0.68, 0.88)))  # Face-on / slightly inclined spiral
+            ba_vals.append(float(rng.uniform(0.68, 0.90)))  # Face-on / moderately inclined spiral
     ba_arr = np.array(ba_vals, dtype=np.float32)
 
-    ck = torch.load(MODELS_DIR / "latent_flow_256.pt", map_location=device, weights_only=False)
+    ckpt_path = MODELS_DIR / "latent_flow_256_crisp.pt"
+    if not ckpt_path.exists():
+        ckpt_path = MODELS_DIR / "latent_flow_256.pt"
+    ck = torch.load(ckpt_path, map_location=device, weights_only=False)
     model = LatentFlowMatching256(LatentUNet32(latent_ch=4, cond_in_dim=4, base_dim=ck["base_dim"])).to(device)
     model.load_state_dict(ck["ema_state"])
     model.eval()
@@ -75,10 +78,10 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
     cond_raw = np.stack([m_al, sfr_al, ssfr_al, ba_arr], axis=1).astype(np.float32)
     cond_norm = (cond_raw - ck["cond_mean"]) / ck["cond_std"]
 
-    # Sample 4 candidates per node and select sharpest, cleanest centered 256x256 galaxy
-    n_cand = 4
+    # Sample 8 candidates per node and select the sharpest, cleanest centered 256x256 galaxy
+    n_cand = 8
     c_rep = torch.tensor(np.repeat(cond_norm, n_cand, axis=0), dtype=torch.float32, device=device)
-    z_all = model.sample_latents(c_rep, n_steps=50, cfg_scale=2.0, seed=777)
+    z_all = model.sample_latents(c_rep, n_steps=50, cfg_scale=2.4, seed=2027)
 
     decoded = []
     for i in range(0, len(z_all), 8):
@@ -90,7 +93,7 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
     h, w = 256, 256
     yy, xx = np.mgrid[0:h, 0:w]
     r = np.sqrt(((xx - (w - 1) / 2.0) / (w / 2.0)) ** 2 + ((yy - (h - 1) / 2.0) / (h / 2.0)) ** 2)
-    vig = np.clip(1.0 - np.clip((r - 0.74) / 0.26, 0.0, 1.0) ** 2, 0.0, 1.0)
+    vig = np.clip(1.0 - np.clip((r - 0.76) / 0.24, 0.0, 1.0) ** 2, 0.0, 1.0)
 
     out = []
     for i in range(len(nodes)):
@@ -99,35 +102,55 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
         for j in range(n_cand):
             rgb = np.clip(imgs_all[i, j] * vig[:, :, None], 0.0, 1.0)
             gray = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-            gx = np.diff(gray[44:212, 44:212], axis=1)
-            gy = np.diff(gray[44:212, 44:212], axis=0)
+            gx = np.diff(gray[36:220, 36:220], axis=1)
+            gy = np.diff(gray[36:220, 36:220], axis=0)
             sharp = float(np.mean(gx**2) + np.mean(gy**2))
             core_peak = float(gray[96:160, 96:160].max())
             edge_max = float(max(gray[:24, :].max(), gray[-24:, :].max(), gray[:, :24].max(), gray[:, -24:].max()))
-            sc = 180.0 * sharp + 0.5 * core_peak - 1.2 * edge_max
+            sc = 220.0 * sharp + 0.45 * core_peak - 1.5 * edge_max
             if sc > best_sc:
                 best_sc = sc
                 best_rgb = rgb
+        # Subtle natural local-contrast crispness boost (no haloing)
+        blur = gaussian_filter(best_rgb, sigma=(1.2, 1.2, 0.0))
+        best_rgb = np.clip(best_rgb + 0.22 * (best_rgb - blur), 0.0, 1.0)
         out.append(best_rgb)
     return out
 
 
 def soft_rgba_256(rgb: np.ndarray) -> np.ndarray:
+    """Connected-component central-galaxy alpha mask: 100% eliminates stray background dots & stippling."""
     h, w = rgb.shape[:2]
+    cy, cx = h // 2, w // 2
     yy, xx = np.mgrid[0:h, 0:w]
     r = np.sqrt(((xx - (w - 1) / 2.0) / (w / 2.0)) ** 2 + ((yy - (h - 1) / 2.0) / (h / 2.0)) ** 2)
-    rad_mask = np.clip(1.0 - np.clip((r - 0.62) / 0.34, 0.0, 1.0) ** 1.8, 0.0, 1.0)
+    rad_mask = np.clip(1.0 - np.clip((r - 0.68) / 0.30, 0.0, 1.0) ** 1.8, 0.0, 1.0)
+
     lum = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-    lum_smooth = gaussian_filter(lum, sigma=2.2)
-    alpha = np.clip((lum_smooth - 0.048) / 0.16, 0.0, 1.0) ** 1.05 * rad_mask
-    # Gently lift dark-sky floor inside galaxy RGB so no dark-gray halo darkens the blue streams
+    lum_s = gaussian_filter(lum, sigma=1.6)
+
+    # Isolate only the central connected galaxy component -> zero stray stars on the blue streams!
+    lbl, _ = label(lum_s > 0.042)
+    center_lbls = set(np.unique(lbl[cy - 20 : cy + 20, cx - 20 : cx + 20])) - {0}
+    if center_lbls:
+        keep = binary_dilation(np.isin(lbl, list(center_lbls)), iterations=8)
+        cc_mask = np.clip(gaussian_filter(keep.astype(np.float32), sigma=3.5) * 1.15, 0.0, 1.0)
+    else:
+        cc_mask = np.ones((h, w), dtype=np.float32)
+
+    alpha = np.clip((lum_s - 0.046) / 0.15, 0.0, 1.0) ** 1.0 * rad_mask * cc_mask
     rgb_clean = np.clip((rgb - 0.015) / 0.985, 0.0, 1.0)
     return np.dstack([rgb_clean, alpha])
 
 
 def render_256_tree(nodes: list[TreeNode], node_imgs: list[np.ndarray], root_info: dict, annotated: bool, out_stem: str) -> None:
-    fig = plt.figure(figsize=(12.0, 9.6), facecolor="#000000")
-    ax = fig.add_axes([0.06 if annotated else 0.01, 0.02, 0.92 if annotated else 0.98, 0.94], facecolor="#000000")
+    fig_w, fig_h = 12.0, 9.6
+    ax_rect = [0.06 if annotated else 0.01, 0.02, 0.92 if annotated else 0.98, 0.94]
+    # Exact physical pixel aspect ratio of the axes so every galaxy is rendered 1:1 (ZERO vertical squashing!)
+    ax_aspect = (fig_w * ax_rect[2]) / (fig_h * ax_rect[3])
+
+    fig = plt.figure(figsize=(fig_w, fig_h), facecolor="#000000")
+    ax = fig.add_axes(ax_rect, facecolor="#000000")
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
 
@@ -137,7 +160,7 @@ def render_256_tree(nodes: list[TreeNode], node_imgs: list[np.ndarray], root_inf
             continue
         p = nodes[n.parent_id]
         y_start = n.y - 0.016
-        y_end = p.y + (0.050 if p.node_id == 0 else 0.020)
+        y_end = p.y + (0.052 if p.node_id == 0 else 0.020)
         m_scale = np.clip((n.log_mstar - 8.9) / 2.3, 0.25, 1.0)
         w_top = 0.004 + 0.009 * m_scale
         cx, cy, poly = make_tapered_bezier_ribbon(n.x, y_start, p.x, y_end, w_top, 0.0008)
@@ -145,15 +168,17 @@ def render_256_tree(nodes: list[TreeNode], node_imgs: list[np.ndarray], root_inf
             ax.plot(cx, cy, color=col, lw=lw, alpha=alpha, solid_capstyle="round", zorder=1)
         ax.add_patch(Polygon(poly, closed=True, facecolor="#9ab2d4", edgecolor="none", alpha=0.88, zorder=2))
 
-    # 2. Composite razor-sharp 256x256 galaxies
+    # 2. Composite razor-sharp 256x256 galaxies at EXACT 1:1 physical aspect ratio!
+    # Scale smoothly with stellar mass AND cosmic time (compact crisp progenitors at top -> giant spiral at z=0)
     for n, rgb in zip(nodes, node_imgs):
         rgba = soft_rgba_256(rgb)
         if n.node_id == 0:
-            half_w, half_h = 0.135, 0.155
+            half_w = 0.096
         else:
             m_frac = np.clip((n.log_mstar - 8.9) / 2.2, 0.0, 1.0)
-            half_w = 0.048 + 0.054 * m_frac
-            half_h = half_w * 1.22
+            t_scale = 0.72 if n.t_lb >= 6.5 else (0.86 if n.t_lb >= 5.2 else 1.0)
+            half_w = (0.030 + 0.038 * m_frac) * t_scale
+        half_h = half_w * ax_aspect  # Exact 1:1 square on screen -> ZERO squashing!
         extent = [n.x - half_w, n.x + half_w, n.y - half_h, n.y + half_h]
         ax.imshow(rgba, extent=extent, aspect="auto", interpolation="lanczos", zorder=4)
 
