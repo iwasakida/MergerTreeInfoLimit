@@ -59,19 +59,29 @@ Conditional Tree-GNN が生成した合体ツリーの各ノード物理量 $(M_
 - **高精度な事後較正**：全 5 階層で 80% 信用区間カバレッジ **79–84%** を達成し、合体率・Major/Wet 比率・$t_{50}$ 分布を高精度に再現。
 - **TNG300-1 ゼロショット転移と解像度境界**：8 倍粗い別シミュレーションでも $\Delta\log M_\star$（80% カバレッジ **80.4%**）・$t_{50}$（CRPS **0.324 Gyr**）・Major 合体検出（0–2 Gyr AUROC **0.909**）は極めて頑健に転移する一方、$f_{\mathrm{gas}}$・$\log\mathrm{sSFR}$ は約 65% へ低下する解像度ドメインシフト境界を特定。
 
+## 拡張解析（v2）：連続赤方偏移（$0 \le z \le 3$）・Wet/Dry・エントロピー減少量マップ・クロスシミュレーション検証
+
+![基本観測量と個別観測量追加によるエントロピー減少量マップ](figures/fig_ext3_entropy_reduction_map.png)
+
+- **連続赤方偏移条件付け（$0 \le z_{\mathrm{obs}} \le 3$）と未学習 $z$ 較正**：TNG100-1 を **11,659 銀河**（学習 5 時代＋未学習 3 時代 [$z=0.20, 1.50, 2.44$]）へ拡張。未学習赤方偏移でも 80% 信用区間カバレッジ **71–88%**（特に $z=1.50$ で 80.7–82.9%、1 Gyr CRPS Skill `0.560`）と滑らかに較正（[`fig_ext1_multiz_calibration.pdf`](figures/fig_ext1_multiz_calibration.pdf)）。
+- **両銀河ガス分率による Wet / Dry 合体制約**：合体直前の両銀河合算ガス分率 $f_{\mathrm{gas,pair}}$ を予測し、SFR・$Z_\star$・色・$f_{\mathrm{gas}}$・環境の追加で 0–3 Gyr Wet/Dry AUROC が `0.701`（Prior）→ `0.836`（$M_\star$ のみ）→ `0.849`（+SFR）→ **`0.862`**（`L3_Env`, $\Delta H = 0.225\text{–}0.242$ bits）へ向上（[`fig_ext2_wet_dry_constraints.pdf`](figures/fig_ext2_wet_dry_constraints.pdf)）。
+- **個別観測量エントロピー減少量マップ**：基本量 $(z, M_\star, \mathrm{SFR})$ は Major 合体（$\mu \ge 0.25$）を 6.0 Gyr 前まで制約するが Minor（$0.05\text{–}0.10$）は全時代 $<5\%$ で縮退。**`+Env`（`+21.3 mbits`）・`+Z_*`（`+19.1 mbits`）・`+R_e`（直近 0–1 Gyr `+22 mbits`）** の個別追加が Minor 合体の縮退を特異的に解消（[`fig_ext3_entropy_reduction_map.pdf`](figures/fig_ext3_entropy_reduction_map.pdf)）。
+- **ゼロショット・クロスシミュレーション検証（SIMBA / Astrid / Illustris-1 / TNG300-1）**：TNG100-1 学習済み `L2_Phys` を再学習なしで 4 系統へ適用し、全系統で合体時刻 80% カバレッジ **76–93%** を維持しつつ物理モデル差によるバイアス（SIMBA `-0.31`, Illustris-1 `-0.71`, Astrid `-1.38 Gyr`）と Wet/Dry 較正（**SIMBA ECE `0.045`**）を分離（[`fig_ext4_cross_sim_validation.pdf`](figures/fig_ext4_cross_sim_validation.pdf)、[`results/EXTENSION_REPORT.md`](results/EXTENSION_REPORT.md)）。
+
 ## リポジトリ構成と再現手順
 
 | パス | 内容 |
 | --- | --- |
 | [`paper/`](paper/) | 論文 PDF（`manuscript.pdf`）、LaTeX 原稿（`manuscript.tex`）、`references.bib`、`OUTLINE_JA.md` |
-| [`src/tree_gnn.py`](src/tree_gnn.py) | Conditional Autoregressive Tree-GNN 実装（4 種エッジ + FiLM + MDN） |
-| [`scripts/`](scripts/) | TNG100-1・TNG300-1 データ取得、L0〜L4 学習、評価、作図スクリプト（`01_`〜`08_`） |
-| [`figures/`](figures/)・[`results/`](results/) | 論文図（PDF/PNG, Figs. 1–5 および合体ツリー可視化図）、集計 CSV、`SUMMARY_REPORT.md` |
+| [`src/tree_gnn.py`](src/tree_gnn.py), [`src/tree_gnn_v2.py`](src/tree_gnn_v2.py) | Conditional Autoregressive Tree-GNN 実装（v1 L0–L4 & v2 連続 $z$・両銀河 wet/dry） |
+| [`scripts/`](scripts/) | TNG100-1・TNG300-1（`01_`〜`08_`）および v2 マルチ $z$・SIMBA/Astrid/Illustris-1 スイート（`22_`〜`26_`） |
+| [`figures/`](figures/)・[`results/`](results/) | 論文図（`fig1`–`fig5`, `fig_ext1`–`fig_ext4`）、集計 CSV、`SUMMARY_REPORT.md`、`EXTENSION_REPORT.md` |
 | [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256) | 256×256 銀河画像の前処理・Latent Flow Matching モデル本体（別リポジトリ） |
 
 ```sh
 uv sync --python 3.12
 # https://www.tng-project.org/ から取得した TNG_API_KEY が必要
+# コア v1（L0〜L4 ＋ TNG300-1）
 uv run python scripts/01_fetch_tng_catalogs.py --target-per-snap 3334
 uv run python scripts/02_fetch_sublink_trees.py --max-per-snap 3334 --workers 24
 uv run python scripts/06_fetch_kinematics.py
@@ -80,4 +90,11 @@ uv run python scripts/04_evaluate_info_limits.py
 uv run python scripts/05_make_figures.py
 uv run python scripts/07_fetch_tng300_crossval.py
 uv run python scripts/08_eval_tng300_crossval.py
+
+# 拡張 v2（0<=z<=3、wet/dry、エントロピーマップ、SIMBA/Astrid/Illustris-1 クロス検証）
+uv run python scripts/22_fetch_multiz_tng100.py --workers 24
+uv run python scripts/23_fetch_cross_sim_datasets.py
+uv run python scripts/24_train_v2_suite.py --epochs 45 --skip-existing
+uv run python scripts/25_evaluate_extensions.py
+uv run python scripts/26_make_extension_figures.py
 ```

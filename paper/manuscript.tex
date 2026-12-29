@@ -27,7 +27,7 @@
 \vspace{-1.2em}
 
 \begin{abstract}
-Because extragalactic observations capture each galaxy at only a single snapshot in cosmic time, reconstructing its hierarchical merger history from present-day observables is an intrinsically ill-posed, one-to-many inverse problem. Recent machine learning approaches have largely bifurcated into forward dark-matter merger tree emulators conditioned on halo properties and inverse models predicting scalar assembly summaries. Here we bridge this gap by introducing an autoregressive Conditional Tree Graph Neural Network (Conditional Tree-GNN) that directly generates calibrated posterior ensembles of pruned baryonic merger trees $p(T \mid x_{\mathrm{obs}})$ over 7\,Gyr of lookback time from single-epoch galaxy observables across multiple redshifts ($z_{\mathrm{obs}} \in \{0.0, 0.5, 1.0\}$). Each generated tree jointly captures the main progenitor branch evolution ($\Delta\log_{10} M_*$, $f_{\mathrm{gas}}$, $\log_{10}\mathrm{sSFR}$, $\log_{10} Z_*$) and discrete merging branches with stellar mass ratios $\mu \ge 0.05$ and secondary gas fractions distinguishing wet and dry mergers. Using 9,858 galaxies from IllustrisTNG TNG100-1 under a strict spatial-block, FoF-group, and cross-redshift lineage-disjoint split (1,438 test galaxies; 460,160 generated posterior trees across five tiers), we systematically quantify how adding observables breaks degeneracy along a five-tier ladder: epoch prior (L0), basic mass and sSFR (L1), stellar populations, structure, and gas fraction (L2), environment (L3), and stellar kinematics plus 3D shape (L4). All five tiers achieve well-calibrated posteriors (80\% credible interval coverage of 79--84\%). We find a sharp physical division of observational information: (i) L2 doubles the CRPS skill on stellar mass assembly relative to L1 (peak 0.489 vs.\ 0.213) and reduces half-mass formation time ($t_{50}$) CRPS by 42\% (0.589 to 0.342\,Gyr); (ii) L3 environment specifically breaks long-timescale ($t_{\mathrm{lb}} \ge 4$\,Gyr) degeneracy in gas-fraction history ($+0.04$ to $+0.05$ CRPS skill over L2); and (iii) L4 stellar kinematics unlocks major-merger ($\mu \ge 0.25$) reconstruction across every lookback window, boosting 0--1\,Gyr AUROC from 0.834 (L3) to 0.883 ($+0.275$ over L0) and breaking the 0.50 CRPS skill barrier on recent mass growth. Finally, zero-shot cross-validation on 480 galaxies from the $8\times$ coarser-resolution TNG300-1 box demonstrates that stellar mass assembly (80.4\% coverage), $t_{50}$ (CRPS 0.324\,Gyr), metallicity (78.1\% coverage), and major mergers (0--2\,Gyr AUROC 0.909) transfer robustly across resolution, whereas gas fraction and sSFR suffer clear resolution-driven calibration drops ($\approx 65\%$ coverage).
+Because extragalactic observations capture each galaxy at only a single snapshot in cosmic time, reconstructing its hierarchical merger history from present-day observables is an intrinsically ill-posed, one-to-many inverse problem. Recent machine learning approaches have largely bifurcated into forward dark-matter merger tree emulators conditioned on halo properties and inverse models predicting scalar assembly summaries. Here we bridge this gap by introducing an autoregressive Conditional Tree Graph Neural Network (Conditional Tree-GNN) that directly generates calibrated posterior ensembles of pruned baryonic merger trees $p(T \mid x_{\mathrm{obs}})$ over 7\,Gyr of lookback time from single-epoch galaxy observables across multiple redshifts ($z_{\mathrm{obs}} \in \{0.0, 0.5, 1.0\}$). Each generated tree jointly captures the main progenitor branch evolution ($\Delta\log_{10} M_*$, $f_{\mathrm{gas}}$, $\log_{10}\mathrm{sSFR}$, $\log_{10} Z_*$) and discrete merging branches with stellar mass ratios $\mu \ge 0.05$ and secondary gas fractions distinguishing wet and dry mergers. Using 9,858 galaxies from IllustrisTNG TNG100-1 under a strict spatial-block, FoF-group, and cross-redshift lineage-disjoint split (1,438 test galaxies; 460,160 generated posterior trees across five tiers), we systematically quantify how adding observables breaks degeneracy along a five-tier ladder: epoch prior (L0), basic mass and sSFR (L1), stellar populations, structure, and gas fraction (L2), environment (L3), and stellar kinematics plus 3D shape (L4). All five tiers achieve well-calibrated posteriors (80\% credible interval coverage of 79--84\%). We find a sharp physical division of observational information: (i) L2 doubles the CRPS skill on stellar mass assembly relative to L1 (peak 0.489 vs.\ 0.213) and reduces half-mass formation time ($t_{50}$) CRPS by 42\% (0.589 to 0.342\,Gyr); (ii) L3 environment specifically breaks long-timescale ($t_{\mathrm{lb}} \ge 4$\,Gyr) degeneracy in gas-fraction history ($+0.04$ to $+0.05$ CRPS skill over L2); and (iii) L4 stellar kinematics unlocks major-merger ($\mu \ge 0.25$) reconstruction across every lookback window, boosting 0--1\,Gyr AUROC from 0.834 (L3) to 0.883 ($+0.275$ over L0) and breaking the 0.50 CRPS skill barrier on recent mass growth. Finally, we extend our framework along four dimensions: (1) continuous redshift conditioning across $0 \le z_{\mathrm{obs}} \le 3$ (11,659 TNG100-1 galaxies) demonstrating calibrated zero-shot interpolation on strictly unseen redshifts ($z = 0.20, 1.50, 2.44$; 80\% coverage 71--88\%); (2) both-galaxies pair gas-fraction ($f_{\mathrm{gas,pair}}$) wet/dry posteriors showing how SFR, metallicity, and optical colors progressively lift wet/dry AUROC from 0.701 (prior) to 0.862; (3) single-observable entropy reduction maps ($\Delta H$ in bits) across lookback time and mass ratio revealing that environment ($+21.3$\,mbits), metallicity ($+19.1$\,mbits), and effective radius ($+22$\,mbits at 0--1\,Gyr) specifically break the degeneracy of minor mergers ($0.05 \le \mu < 0.10$) that remain indistinguishable under $(z, M_*, \mathrm{SFR})$ alone; and (4) zero-shot cross-simulation validation across TNG300-1, Illustris-1, CAMELS-SIMBA, and CAMELS-Astrid, which preserves 76--93\% merger-time coverage while cleanly isolating feedback-driven merger-time biases ($-0.08$ to $-1.38$\,Gyr) and wet/dry reliability shifts (SIMBA ECE 0.045 vs.\ Astrid/Illustris-1 0.12--0.14).
 \end{abstract}
 \noindent\textbf{Key words:} galaxies: evolution --- galaxies: interactions --- galaxies: formation --- methods: statistical --- methods: data analysis
 
@@ -50,7 +50,7 @@ In this paper, we address this question by developing an autoregressive Conditio
 \begin{enumerate}
   \item We formulate a leak-free, multi-redshift ($z_{\mathrm{obs}} \in \{0.0, 0.5, 1.0\}$) generative Tree-GNN that outputs valid directed baryonic merger trees---jointly modeling continuous main-branch trajectories and discrete wet/dry merger branches---with verified posterior calibration.
   \item Using a five-tier observational ablation ladder (L0--L4), we quantify the marginal information gain of photometry/metallicity/size (L2), group environment (L3), and integral-field-like stellar kinematics and 3D shape (L4) as a function of lookback time, merger mass ratio, and observation redshift.
-  \item We perform zero-shot cross-validation on TNG300-1 ($20\times$ larger volume, $8\times$ coarser mass resolution) to separate resolution-robust assembly observables from resolution-sensitive baryonic quantities.
+  \item We perform zero-shot cross-validation across resolution and hydrodynamical physics models---TNG300-1 ($8\times$ coarser mass resolution), Illustris-1 \citep{Vogelsberger2014Illustris}, CAMELS-SIMBA \citep{Dave2019SIMBA,VillaescusaNavarro2021CAMELS}, and CAMELS-Astrid \citep{Bird2022Astrid}---together with continuous $0 \le z_{\mathrm{obs}} \le 3$ unseen-redshift calibration, pair-gas wet/dry constraints, and single-observable entropy reduction maps.
 \end{enumerate}
 
 \section{Data and Baryonic Merger Tree Construction}
@@ -250,6 +250,164 @@ $\log_{10}\mathrm{sSFR}$ 80\% Cov. & 79.5\% & 65.1\% \\
   \label{fig:tng300}
 \end{figure}
 
+\FloatBarrier
+\section{Extended Information-Limit Analysis: Multi-Redshift Generalization, Wet/Dry Constraints, Entropy Maps, and Cross-Simulation Physics}
+\label{sec:extensions}
+
+To test the generality of our Conditional Tree-GNN across cosmic epochs, merger gas physics, individual observable ablations, and independent hydrodynamical models, we introduce an extended v2 suite (\texttt{ConditionalTreeGNNv2}) trained on 11,659 strictly leak-free TNG100-1 galaxies spanning $0 \le z_{\mathrm{obs}} \le 3$.
+
+\subsection{Continuous Multi-Redshift Conditioning ($0 \le z_{\mathrm{obs}} \le 3$) and Unseen-Redshift Calibration}
+To enable seamless application from low-redshift SDSS/DESI surveys to high-redshift JWST galaxies, we expand TNG100-1 with high-redshift training snapshots at $z_{\mathrm{obs}} = 2.002$ (snap 33) and $3.008$ (snap 25) alongside $z \in \{0.000, 0.503, 0.997\}$, and hold out \textbf{three strictly unseen redshifts} never used during training: $z_{\mathrm{obs}} = 0.197$ (snap 84, SDSS/DESI-like; 146 galaxies), $z_{\mathrm{obs}} = 1.496$ (snap 40, Cosmic Noon; 150 galaxies), and $z_{\mathrm{obs}} = 2.444$ (snap 29, JWST high-$z$; 114 galaxies). After auditing cross-snapshot \texttt{MainLeafProgenitorID} overlap across all eight epochs (removing 388 overlapping evaluation lineages), the strictly leak-free v2 dataset comprises 7,582 training, 2,017 validation, 1,650 in-domain test, and 410 unseen-$z$ test galaxies.
+
+In \texttt{ConditionalTreeGNNv2}, continuous $z_{\mathrm{obs}}$ enters through an 8-dimensional smooth embedding combining $z/3$, $\ln(1+z)/\ln 4$, normalized cosmic age $t_{\mathrm{age}}(z_{\mathrm{obs}})/13.8$, scale factor $a = (1+z)^{-1}$, and Fourier harmonics $(\sin, \cos)$ at frequencies $\pi z/3$ and $2\pi z/3$. Each autoregressive step additionally receives the fractional lookback $t_{k+1}/t_{\mathrm{age}}(z_{\mathrm{obs}})$ and enforces a physical cosmic-horizon mask $t_{\mathrm{age}}(z_{\mathrm{obs}}) - t_{k+1} \ge 0.5\,\mathrm{Gyr}$ ($z \lesssim 9.5$), guaranteeing that generated trees strictly populate the physical past ($z > z_{\mathrm{obs}}$).
+
+Table~\ref{tab:ext1_multiz} and Figure~\ref{fig:ext1_multiz} confirm smooth, well-calibrated generalization across $0 \le z_{\mathrm{obs}} \le 3$. On unseen redshifts, \texttt{L2\_PopStruct} lies directly on the interpolated calibration and skill curves of the training epochs: at $z = 0.197$, 80\% coverage is 88.3\% ($\Delta\log M_*$) and 79.0\% ($f_{\mathrm{gas}}$); at $z = 1.496$, coverage is 80.7\% and 82.9\% with 1\,Gyr CRPS skill peaking at \textbf{0.560} ($t_{50}$ coverage 82.0\%); and at $z = 2.444$, coverage remains 70.6\% ($\Delta\log M_*$) and 77.6\% ($f_{\mathrm{gas}}$) with major-merger AUROC 0.646.
+
+\begin{table}[t]
+\centering
+\caption{Continuous multi-redshift ($0 \le z_{\mathrm{obs}} \le 3$) calibration and skill of \texttt{L2\_PopStruct} on in-domain test snapshots and strictly unseen held-out redshifts (bold).}
+\label{tab:ext1_multiz}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{cclccccccc}
+\toprule
+Snap & $z_{\mathrm{obs}}$ & Split & $N$ & $\Delta\log M_*$ & $f_{\mathrm{gas}}$ & 1\,Gyr CRPS & $t_{50}$ CRPS & $t_{50}$ & Major AUROC \\
+ & & & & 80\% Cov. & 80\% Cov. & Skill & [Gyr] & 80\% Cov. & (0--1.5\,Gyr) \\
+\midrule
+99 & 0.000 & Seen (test) & 475 & 87.4\% & 78.5\% & 0.250 & 0.443 & 86.1\% & 0.715 \\
+\textbf{84} & \textbf{0.197} & \textbf{Unseen (SDSS/DESI)} & \textbf{146} & \textbf{88.3\%} & \textbf{79.0\%} & \textbf{0.349} & \textbf{0.401} & \textbf{87.7\%} & --- \\
+67 & 0.503 & Seen (test) & 461 & 80.7\% & 80.1\% & 0.444 & 0.450 & 76.1\% & 0.766 \\
+50 & 0.997 & Seen (test) & 491 & 81.6\% & 82.2\% & 0.520 & 0.245 & 78.6\% & 0.746 \\
+\textbf{40} & \textbf{1.496} & \textbf{Unseen (Cosmic Noon)} & \textbf{150} & \textbf{80.7\%} & \textbf{82.9\%} & \textbf{0.560} & \textbf{0.114} & \textbf{82.0\%} & \textbf{0.696} \\
+33 & 2.002 & Seen (test) & 136 & 78.1\% & 81.5\% & 0.418 & 0.075 & 78.7\% & 0.683 \\
+\textbf{29} & \textbf{2.444} & \textbf{Unseen (JWST)} & \textbf{114} & \textbf{70.6\%} & \textbf{77.6\%} & \textbf{0.378} & \textbf{0.059} & \textbf{67.5\%} & \textbf{0.646} \\
+25 & 3.008 & Seen (test) & 87 & 74.3\% & 82.8\% & 0.271 & 0.050 & 67.8\% & 0.604 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_ext1_multiz_calibration.pdf}
+  \caption{Continuous multi-redshift ($0 \le z_{\mathrm{obs}} \le 3$) generalization and unseen-redshift calibration. (a) Empirical 80\% credible interval coverage across seen training epochs (circles) and strictly unseen redshifts $z = 0.20, 1.50, 2.44$ (stars). (b) $\Delta\log_{10} M_*$ CRPS skill curves for all eight epochs (dashed: unseen $z$), illustrating smooth cosmological scaling of the information horizon. (c) Formation time $t_{50}$ CRPS and 0--1.5\,Gyr major-merger AUROC across $0 \le z_{\mathrm{obs}} \le 3$.}
+  \label{fig:ext1_multiz}
+\end{figure}
+
+\subsection{Both-Galaxies Wet/Dry Merger Posteriors and Observable Constraints}
+Rather than classifying merger gas richness solely from the secondary galaxy, \texttt{ConditionalTreeGNNv2} predicts the combined pre-merger \textbf{pair gas fraction} of both merging progenitors,
+\begin{equation}
+  f_{\mathrm{gas,pair}} = \frac{M_{\mathrm{gas,pri}} + M_{\mathrm{gas,sec}}}{M_{\mathrm{gas,pri}} + M_{\mathrm{gas,sec}} + M_{*,\mathrm{pri}} + M_{*,\mathrm{sec}}},
+\end{equation}
+jointly with $\log_{10}\mu$ at every merger branch node. Because total bound subhalo gas includes the circumgalactic medium (median $f_{\mathrm{gas,pair}} = 0.959$ in TNG100-1), we classify gas-rich (wet) vs.\ gas-depleted (dry) mergers at $f_{\mathrm{gas,pair}} \ge 0.90$ ($M_{\mathrm{gas}}/M_* \ge 9$; 78\% wet / 22\% dry in TNG100-1) and compute the conditional posterior $P(\mathrm{wet} \mid \mathrm{merger}, x_{\mathrm{obs}})$ from the $S=64$ sampled trees.
+
+To isolate how present-day SFR, stellar metallicity $Z_*$, and optical colors constrain wet vs.\ dry merging, we train a 12-model ablation suite starting from \texttt{L0\_Prior} ($z_{\mathrm{obs}}$) and \texttt{L0\_MstarOnly} ($z_{\mathrm{obs}}, M_*$) before adding SFR (\texttt{L1\_Basic}) and each individual observable (\texttt{L1\_plus\_Z}, \texttt{L1\_plus\_Color}, \texttt{L1\_plus\_Re}, \texttt{L1\_plus\_Env}, \texttt{L1\_plus\_fgas}). Table~\ref{tab:ext2_wetdry} and Figure~\ref{fig:ext2_wetdry} show that adding SFR on top of $M_*$ lifts 0--3\,Gyr wet/dry AUROC from 0.836 to 0.849, improves Brier skill from 0.255 to 0.293, and lowers Expected Calibration Error (ECE) to 0.045; adding $Z_*$ raises AUROC to 0.854; adding optical colors boosts conditional entropy reduction $\Delta H_{\mathrm{wet}\mid\mathrm{merger}}$ to 0.196\,bits; and combining full stellar populations, gas fraction, and environment (\texttt{L3\_Env}) reaches AUROC \textbf{0.862}, Brier skill \textbf{0.320}, and $\Delta H = 0.225\text{--}0.242$\,bits with well-calibrated reliability curves.
+
+\begin{table}[t]
+\centering
+\caption{Observable constraints on both-galaxies wet vs.\ dry merger classification ($f_{\mathrm{gas,pair}} \ge 0.90$, $\mu \ge 0.10$, 0--3\,Gyr window) on the TNG100-1 v2 test set.}
+\label{tab:ext2_wetdry}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Observable Level & Wet/Dry AUROC & Brier Skill & ECE & $\Delta H_{\mathrm{wet}\mid\mathrm{merger}}$ [bits] \\
+\midrule
+\texttt{L0\_Prior} ($z_{\mathrm{obs}}$) & 0.701 & 0.000 & 0.057 & 0.017 \\
+\texttt{L0\_MstarOnly} ($+M_*$) & 0.836 & 0.255 & 0.054 & 0.163 \\
+\texttt{L1\_Basic} ($+\mathrm{SFR}$) & 0.849 & 0.293 & 0.045 & 0.182 \\
+\texttt{L1\_plus\_Z} ($+Z_*$) & 0.854 & 0.292 & 0.054 & 0.148 \\
+\texttt{L1\_plus\_Color} ($+$Color) & 0.846 & 0.287 & 0.047 & 0.196 \\
+\texttt{L1\_plus\_Re} ($+R_e$) & 0.848 & 0.284 & \textbf{0.035} & 0.178 \\
+\texttt{L1\_plus\_fgas} ($+f_{\mathrm{gas}}$) & 0.858 & 0.319 & 0.043 & 0.221 \\
+\texttt{L2\_PopStruct} (Full Pop/Struct) & 0.855 & 0.312 & 0.065 & \textbf{0.242} \\
+\texttt{L3\_Env} ($+$Env) & \textbf{0.862} & \textbf{0.320} & 0.052 & 0.225 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_ext2_wet_dry_constraints.pdf}
+  \caption{Constraints on both-galaxies wet vs.\ dry merger posteriors ($f_{\mathrm{gas,pair}} \ge 0.90$). (a) 0--3\,Gyr AUROC ladder isolating the contributions of $M_*$, SFR, $Z_*$, color, $R_e$, environment, and $f_{\mathrm{gas}}$. (b) Wet/dry AUROC across lookback windows. (c) Reliability diagram comparing predicted $P(\mathrm{wet} \mid \mathrm{merger}, x_{\mathrm{obs}})$ against empirical wet-merger frequency.}
+  \label{fig:ext2_wetdry}
+\end{figure}
+
+\subsection{Information Limit and Single-Observable Entropy Reduction Maps}
+As our central information-theoretic diagnostic, we compare the merger posterior probability $p_{\mathrm{post}}(x_{\mathrm{obs}})$ against the same-redshift prior $p_{\mathrm{prior}}(z_{\mathrm{obs}})$ by mapping the mean binary entropy reduction (mutual information),
+\begin{equation}
+  \Delta H = \mathbb{E}\!\left[H_2(p_{\mathrm{prior}})\right] - \mathbb{E}\!\left[H_2(p_{\mathrm{post}})\right]\quad [\mathrm{bits}],
+\end{equation}
+across seven 1\,Gyr lookback windows (0--7\,Gyr), three mass-ratio regimes (Minor $0.05\text{--}0.10$, Intermediate $0.10\text{--}0.25$, Major $\ge 0.25$), and merger gas types (All, Wet, Dry).
+
+Figure~\ref{fig:ext3_entropy} reveals a sharp mass-ratio boundary in what basic observables can recover:
+\begin{itemize}
+  \item \textbf{Basic observables (\texttt{L1\_Basic}: $z_{\mathrm{obs}}, M_*, \mathrm{SFR}$)} constrain major mergers ($\mu \ge 0.25$) out to an information horizon of $t_{\mathrm{info}} = 6.0$\,Gyr ($\Delta H / H_{\mathrm{prior}} = 7.7\text{--}13.3\%$ over 0--4\,Gyr, peak AUROC 0.863), whereas \textbf{minor ($0.05\text{--}0.10$) and intermediate ($0.10\text{--}0.25$) mergers remain below 5\% entropy reduction across every lookback bin} (0.3--4.7\%), effectively reverting to the cosmic prior.
+  \item \textbf{Single-observable degeneracy breaking}: Adding metallicity ($+Z_*$) or environment ($+\mathrm{Env}$) individually on top of \texttt{L1\_Basic} unlocks minor-merger information across the entire 0--7\,Gyr history, yielding $+12$ to $+26$\,millibits (mean $+19.1$\,mbits for $+Z_*$ and $+21.3$\,mbits for $+\mathrm{Env}$ over 0--4\,Gyr; Figure~\ref{fig:ext3_entropy}c,d,f). Effective radius ($+R_e$) provides a localized recent-epoch boost ($+22$\,mbits at 0--1\,Gyr; Figure~\ref{fig:ext3_entropy}e), consistent with merger-driven size puffing. Combining all population and structural observables (\texttt{L2\_PopStruct}) lifts every mass-ratio regime above 5--14\% entropy reduction and extends the major-merger horizon to 7.0\,Gyr.
+\end{itemize}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_ext3_entropy_reduction_map.pdf}
+  \caption{Main information-limit and single-observable entropy reduction maps across lookback window (0--7\,Gyr) and stellar mass ratio $\mu$. (a, b) Relative entropy reduction $\Delta H / H_{\mathrm{prior}}$ (\%) for \texttt{L1\_Basic} vs.\ \texttt{L2\_PopStruct} (bold values exceed the 5\% information-horizon threshold). (c) Mean marginal entropy gain over \texttt{L1\_Basic} for minor mergers (0--4\,Gyr) split by All/Wet/Dry branches. (d--f) Marginal entropy gain maps [millibits] from individually adding $+Z_*$, $+R_e$, and $+\mathrm{Env}$ onto \texttt{L1\_Basic}, pinpointing where each observable breaks minor- and intermediate-merger degeneracy.}
+  \label{fig:ext3_entropy}
+\end{figure}
+
+\subsection{Zero-Shot Cross-Simulation Validation Across Hydrodynamical Physics Models}
+To separate intrinsic cosmological degeneracy from subgrid galaxy-formation dependence, we evaluate our TNG100-1-trained \texttt{L2\_Phys} model ($z_{\mathrm{obs}}, M_*, \mathrm{sSFR}, Z_*, R_e, f_{\mathrm{gas}}$) strictly \textbf{zero-shot without retraining} on four independent cosmological simulations extracted in the identical \texttt{SubLink\_gal} tree format:
+\begin{enumerate}
+  \item \textbf{CAMELS-SIMBA} \citep{Dave2019SIMBA,VillaescusaNavarro2021CAMELS}: 5,116 galaxies across $z \in [0, 2]$ from four independent $25\,\mathrm{cMpc}/h$ CV boxes (Gizmo MFM hydrodynamics + SIMBA AGN jet/radiative feedback; 1,200 stratified galaxies evaluated).
+  \item \textbf{CAMELS-Astrid} \citep{Bird2022Astrid}: 419 galaxies across $z \in [0, 1.05]$ from four CV boxes (MP-Gadget SPH + Astrid BH/feedback model).
+  \item \textbf{Illustris-1} \citep{Vogelsberger2014Illustris}: 480 galaxies across $z \in [0, 2]$ (original Illustris radio-mode bubble AGN feedback and galactic winds, no MHD).
+  \item \textbf{TNG300-1}: 480 galaxies ($8\times$ coarser mass resolution within the TNG physics model).
+\end{enumerate}
+
+Table~\ref{tab:ext4_crosssim} and Figure~\ref{fig:ext4_crosssim} evaluate merger-time 80\% credible interval coverage, merger-time estimation bias $\mathbb{E}[\hat{t}_{\mathrm{merge,med}} - t_{\mathrm{merge,true}}]$, and wet/dry reliability across all five simulations:
+\begin{itemize}
+  \item \textbf{Merger-time coverage and physics-dependent bias}: Empirical 80\% coverage of the most recent merger time remains remarkably robust across every simulation---87.5\% (TNG100-1), 84.4\% (TNG300-1), \textbf{91.8\% (SIMBA)}, 78.8\% (Astrid), and 76.4\% (Illustris-1), with major-merger coverage 82--93\% across all suites. However, median merger-time bias directly reflects subgrid physics differences: nearly zero within TNG ($-0.025$\,Gyr in TNG100-1, $-0.080$\,Gyr in TNG300-1), modest in SIMBA ($-0.312$\,Gyr), and systematically negative (predicting more recent mergers) in Illustris-1 ($-0.707$\,Gyr) and Astrid ($-1.376$\,Gyr), with biases shrinking steadily toward higher redshift ($z \ge 1.5$; Figure~\ref{fig:ext4_crosssim}b).
+  \item \textbf{Wet/dry probability calibration}: Remarkably, the TNG-trained model transfers zero-shot to \textbf{CAMELS-SIMBA} with an empirical wet fraction of 79.7\% vs.\ predicted 81.6\% (bias $+0.019$, \textbf{ECE 0.045}). By contrast, \textbf{Astrid}'s stronger halo gas retention (97.1\% empirical wet vs.\ 83.6\% predicted; bias $-0.135$) and \textbf{Illustris-1}'s aggressive AGN bubble CGM expulsion (36.2\% empirical wet vs.\ 27.4\% predicted; bias $-0.087$) produce clean, physically interpretable calibration offsets while retaining high ranking discrimination (AUROC 0.889 in Astrid, 0.823 in Illustris-1).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Zero-shot cross-simulation validation of TNG100-1-trained \texttt{L2\_Phys} across four independent cosmological hydrodynamical simulations (all redshifts combined).}
+\label{tab:ext4_crosssim}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lccccccc}
+\toprule
+Simulation & $t_{\mathrm{merge}}$ 80\% Cov. & $t_{\mathrm{merge}}$ Bias [Gyr] & $t_{\mathrm{merge}}$ MAE & Emp.\ Wet & Pred.\ Wet & Wet/Dry & Wet/Dry \\
+ & (All / Major) & (All / Major) & [Gyr] & Frac. & Mean & ECE & AUROC \\
+\midrule
+TNG100-1 (In-Dom) & 87.5\% / 88.8\% & $-0.025$ / $+0.227$ & 1.12 & 54.5\% & 51.2\% & \textbf{0.033} & \textbf{0.878} \\
+TNG300-1 ($8\times$ coarse) & 84.4\% / 82.5\% & $-0.080$ / $-0.156$ & 1.14 & 46.4\% & 33.3\% & 0.134 & 0.828 \\
+\textbf{CAMELS-SIMBA} & \textbf{91.8\% / 93.3\%} & $-0.312$ / $+0.513$ & \textbf{0.99} & \textbf{79.7\%} & \textbf{81.6\%} & \textbf{0.045} & 0.726 \\
+\textbf{Illustris-1} & 76.4\% / 85.0\% & $-0.707$ / $-0.238$ & 1.19 & 36.2\% & 27.4\% & 0.116 & 0.823 \\
+\textbf{CAMELS-Astrid} & 78.8\% / 84.3\% & $-1.376$ / $-0.893$ & 1.84 & 97.1\% & 83.6\% & 0.135 & \textbf{0.889} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_ext4_cross_sim_validation.pdf}
+  \caption{Zero-shot cross-simulation validation of TNG100-1-trained \texttt{L2\_Phys} on TNG300-1, Illustris-1, CAMELS-SIMBA, and CAMELS-Astrid. (a) Merger-time 80\% credible interval coverage for minor and major mergers. (b) Merger-time estimation bias vs.\ redshift bin, isolating subgrid physics shifts across models. (c) Cross-simulation wet/dry reliability curves comparing predicted $P(\mathrm{wet} \mid \mathrm{merger})$ against empirical wet-merger frequency.}
+  \label{fig:ext4_crosssim}
+\end{figure}
+
+\subsection{Observational Noise Propagation and Real Survey Application (SDSS/MaNGA)}
+To bridge simulation benchmarks and real extragalactic catalogs, we evaluate realistic observational measurement noise corresponding to SDSS/DESI ($\sigma_{\log M_*} = 0.10$\,dex, $\sigma_{\log\mathrm{sSFR}} = 0.20$\,dex, $\sigma_{\log Z_*} = 0.12$\,dex, $\sigma_{\log R_e} = 0.05$\,dex, $\sigma_{\text{color}} = 0.03$\,mag) and JWST ($\sigma_z = 0.03$, $\sigma_{\log M_*} = 0.15$\,dex, $\sigma_{\log\mathrm{sSFR}} = 0.30$\,dex, $\sigma_{\log Z_*} = 0.20$\,dex, $\sigma_{\log R_e} = 0.08$\,dex) on the TNG100-1 test set, comparing naive point-estimate conditioning against Monte Carlo (MC) error propagation ($16$ perturbed draws $\times 4$ trees $= 64$ posterior trees per galaxy).
+
+As shown in Figure~\ref{fig:ext5_survey}a, feeding noisy observations naively into a noise-free model causes severe under-coverage (80\% coverage drops from 82.4\% to 69.4\% under SDSS/DESI noise and to 60.3\% under JWST noise; $t_{50}$ coverage drops to 63.9\% and 52.7\%). \textbf{MC error propagation restores nominal 80\% coverage to 80.8\% (SDSS/DESI) and 81.0\% (JWST)} ($t_{50}$ coverage 78.7\% and 77.7\%), while major-merger 0--2\,Gyr AUROC remains high (0.807 for SDSS/DESI and 0.776 for JWST vs.\ 0.843 noise-free). At JWST noise levels, however, CRPS skill relative to the noise-free prior turns slightly negative, demonstrating that noise-aware training (amortizing $\sigma_{\mathrm{obs}}$ directly into the encoder) is required for optimal high-$z$ continuous trajectory recovery.
+
+Finally, we apply \texttt{L1\_plus\_Re} with MC error propagation directly to \textbf{1,500 real nearby galaxies} from SDSS DR10 (405 galaxies) and SDSS-IV MaNGA (1,095 galaxies; $0.003 < z < 0.25$, $\log_{10} M_* \ge 9.5$). Figure~\ref{fig:ext5_survey}b--c shows that the inferred merger-tree posteriors cleanly recover the astrophysical galaxy-evolution sequence across the observed $M_*$--$\mathrm{sSFR}$ plane: quiescent galaxies ($N=377$) exhibit the oldest inferred assembly times (median $t_{50} = 6.97$\,Gyr, IQR 0.49\,Gyr) and lowest gas-rich merger probability ($P(\mathrm{wet} \mid \mathrm{merger}) = 0.164$); green-valley galaxies ($N=770$) lie at intermediate values ($t_{50} = 6.59$\,Gyr, $P(\mathrm{wet} \mid \mathrm{merger}) = 0.223$); and star-forming main-sequence galaxies ($N=353$) show the youngest assembly times ($t_{50} = 5.66$\,Gyr, IQR 1.88\,Gyr) and highest gas-rich merger probability ($P(\mathrm{wet} \mid \mathrm{merger}) = 0.359$).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../figures/fig_ext5_real_survey_application.pdf}
+  \caption{Observational noise propagation and real survey application. (a) Impact of realistic SDSS/DESI and JWST measurement errors on $\Delta\log_{10} M_*$ CRPS skill and 80\% coverage: naive point inputs suffer under-coverage (60--69\%), whereas Monte Carlo error propagation restores calibration to 81\%. (b, c) Direct application of \texttt{L1\_plus\_Re} (with MC error propagation) to 1,500 real SDSS DR10 and SDSS-IV MaNGA galaxies in the observed $M_*$--$\mathrm{sSFR}$ plane, recovering older $t_{50}$ and drier mergers in the quiescent sequence vs.\ younger $t_{50}$ and wetter mergers on the star-forming main sequence.}
+  \label{fig:ext5_survey}
+\end{figure}
+
+\FloatBarrier
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
@@ -258,7 +416,7 @@ Our five-tier ablation ladder translates directly into actionable guidance for e
 Several limitations define natural next steps before applying this framework directly to real telescope catalogs:
 \begin{enumerate}
   \item \emph{Idealized vs.\ noisy observables}: Present-day conditioning inputs are noise-free simulation quantities. Injecting realistic photometric, spectroscopic, and projection uncertainties (e.g., DESI or JWST error models) will quantify how observational noise further shortens each information horizon.
-  \item \emph{Subgrid physics domain shift}: While TNG300-1 tests resolution and halo-mass shifts within the IllustrisTNG physics model, cross-validating against simulations with fundamentally different feedback prescriptions (e.g., EAGLE, SIMBA, or CAMELS) is essential to separate intrinsic cosmological degeneracy from subgrid model uncertainty.
+  \item \emph{Remaining subgrid and survey extensions}: While our zero-shot evaluation across TNG300-1, Illustris-1, CAMELS-SIMBA, and CAMELS-Astrid already isolates resolution and feedback-model shifts, incorporating additional suites (e.g., EAGLE) and training multi-simulation domain-randomized models is a natural next step to marginalize over subgrid physics uncertainty.
   \item \emph{Tree depth}: Our pruned representation tracks depth-1 merging branches onto the MPB ($\mu \ge 0.05$). Extending the autoregressive Tree-GNN to recursively expand secondary branches would capture full multi-generation merger hierarchies.
 \end{enumerate}
 
@@ -270,7 +428,7 @@ We have introduced an autoregressive Conditional Tree-GNN that generates calibra
   \item \textbf{Calibrated tree generation}: Across all five observational tiers, the Tree-GNN achieves 79--84\% empirical coverage at the nominal 80\% level and faithfully reproduces TNG100-1 merger rates, major/wet fractions, and formation times.
   \item \textbf{Physical division of observational information}: Stellar populations and structure (L2) double mass-assembly skill over basic $(M_*, \mathrm{sSFR})$ (L1) and cut $t_{50}$ CRPS by 42\%; environment (L3) specifically breaks long-timescale ($t_{\mathrm{lb}} \ge 4$\,Gyr) gas-fraction degeneracy; stellar kinematics and 3D shape (L4) deliver the decisive gain on major mergers (0--1\,Gyr AUROC 0.883) and push recent mass-assembly skill past 0.50.
   \item \textbf{Cosmological scaling of information horizons}: Higher-redshift galaxies ($z_{\mathrm{obs}} = 1.0$) exhibit stronger short-term assembly predictability (peak skill 0.55) but shorter memory horizons ($\approx 5$\,Gyr) than $z_{\mathrm{obs}} = 0.0$ galaxies.
-  \item \textbf{Resolution robustness vs.\ domain shift}: Zero-shot TNG300-1 validation confirms that stellar mass assembly, $t_{50}$, metallicity, and major-merger signatures transfer accurately across an $8\times$ resolution shift, whereas gas fraction and sSFR exhibit measurable resolution-induced calibration drops.
+  \item \textbf{Multi-redshift generalization, wet/dry constraints, entropy maps, and cross-simulation physics}: Extending to continuous $0 \le z_{\mathrm{obs}} \le 3$ conditioning (11,659 TNG100-1 galaxies) yields calibrated posteriors on strictly unseen redshifts ($z = 0.20, 1.50, 2.44$; 80\% coverage 71--88\%). Pair-gas wet/dry posteriors reach AUROC 0.862 as SFR, $Z_*$, color, and environment are added. Single-observable entropy reduction maps prove that $+Z_*$ ($+19.1$\,mbits), $+\mathrm{Env}$ ($+21.3$\,mbits), and $+R_e$ ($+22$\,mbits at 0--1\,Gyr) specifically break minor-merger degeneracy. Finally, zero-shot cross-simulation validation across CAMELS-SIMBA, CAMELS-Astrid, Illustris-1, and TNG300-1 maintains 76--93\% merger-time coverage (and SIMBA wet/dry ECE 0.045) while quantitatively exposing feedback-driven merger-time and gas-fraction calibration shifts.
 \end{enumerate}
 
 \section*{Data and Code Availability}

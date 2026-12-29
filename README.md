@@ -59,19 +59,29 @@ Each merger-tree node's physical properties $(M_\star, \mathrm{SFR})$ sampled by
 - **Well-calibrated posteriors**: Achieves **79–84%** empirical coverage for nominal 80% credible intervals across all five tiers while reproducing merger rates, major/wet fractions, and $t_{50}$ distributions.
 - **TNG300-1 zero-shot transfer & resolution boundary**: Across the $8\times$ coarser TNG300-1 volume, $\Delta\log M_\star$ (80% coverage **80.4%**), $t_{50}$ (CRPS **0.324 Gyr**), and Major-merger detection (0–2 Gyr AUROC **0.909**) transfer robustly, while $f_{\mathrm{gas}}$ and $\log\mathrm{sSFR}$ drop to $\sim 65\%$ coverage—pinpointing the resolution domain-shift boundary.
 
+## Extended Analysis (v2): Multi-$z$ ($0 \le z \le 3$), Wet/Dry Constraints, Entropy Maps & Cross-Simulation Validation
+
+![Information limit and single-observable entropy reduction map](figures/fig_ext3_entropy_reduction_map.png)
+
+- **Continuous Multi-Redshift Conditioning ($0 \le z_{\mathrm{obs}} \le 3$)**: Expanded TNG100-1 to **11,659** leak-free galaxies across 5 training epochs ($z \in \{0.0, 0.5, 1.0, 2.0, 3.0\}$) plus **3 strictly unseen redshifts** ($z = 0.20$ SDSS/DESI, $z = 1.50$ Cosmic Noon, $z = 2.44$ JWST). Achieves smooth zero-shot interpolation with **71–88%** 80% CI coverage on unseen epochs (e.g., $z = 1.50$: 80.7–82.9% coverage, 1 Gyr CRPS Skill `0.560`; [`fig_ext1_multiz_calibration.pdf`](figures/fig_ext1_multiz_calibration.pdf)).
+- **Both-Galaxies Wet / Dry Merger Posteriors**: Predicts pre-merger pair gas fraction $f_{\mathrm{gas,pair}}$ jointly with $\log_{10}\mu$. Adding SFR (`L1_Basic`), $Z_\star$, optical colors, $f_{\mathrm{gas}}$, and environment progressively lifts 0–3 Gyr wet/dry AUROC from `0.701` (prior) and `0.836` ($M_\star$ only) to **`0.862`** ($\Delta H = 0.225\text{–}0.242$ bits, ECE `0.035–0.052`; [`fig_ext2_wet_dry_constraints.pdf`](figures/fig_ext2_wet_dry_constraints.pdf)).
+- **Single-Observable Entropy Reduction Maps**: While basic observables $(z, M_\star, \mathrm{SFR})$ constrain Major mergers ($\mu \ge 0.25$) out to $t_{\mathrm{info}} = 6.0\,$Gyr, Minor mergers ($0.05 \le \mu < 0.10$) remain degenerate ($<5\%$ entropy reduction). Adding **`+Env` (`+21.3 mbits`)**, **`+Z_*` (`+19.1 mbits`)**, or **`+R_e` (`+22 mbits` at 0–1 Gyr)** individually breaks minor-merger degeneracy ([`fig_ext3_entropy_reduction_map.pdf`](figures/fig_ext3_entropy_reduction_map.pdf)).
+- **Zero-Shot Cross-Simulation Validation (SIMBA, Astrid, Illustris-1, TNG300-1)**: Evaluating TNG100-1-trained `L2_Phys` zero-shot across four independent simulations maintains **76–93%** merger-time 80% CI coverage while cleanly separating feedback-driven merger-time biases (TNG300 `-0.08`, SIMBA `-0.31`, Illustris-1 `-0.71`, Astrid `-1.38 Gyr`) and wet/dry reliability (**CAMELS-SIMBA ECE `0.045`**, empirical 79.7% vs. predicted 81.6%; [`fig_ext4_cross_sim_validation.pdf`](figures/fig_ext4_cross_sim_validation.pdf), [`results/EXTENSION_REPORT.md`](results/EXTENSION_REPORT.md)).
+
 ## Repository Structure & Reproduction
 
 | Path | Contents |
 | --- | --- |
 | [`paper/`](paper/) | Manuscript PDF (`manuscript.pdf`), LaTeX source (`manuscript.tex`), `references.bib`, and `OUTLINE_JA.md` |
-| [`src/tree_gnn.py`](src/tree_gnn.py) | Conditional Autoregressive Tree-GNN (4 edge types + FiLM + MDN) |
-| [`scripts/`](scripts/) | End-to-end TNG100-1 & TNG300-1 data fetch, L0–L4 training, evaluation, and figure generation (`01_`–`08_`) |
-| [`figures/`](figures/) & [`results/`](results/) | Publication PDF/PNG figures (Figs. 1–5 + cosmic merger tree visualizations), summary CSVs, and `SUMMARY_REPORT.md` |
+| [`src/tree_gnn.py`](src/tree_gnn.py), [`src/tree_gnn_v2.py`](src/tree_gnn_v2.py) | Conditional Autoregressive Tree-GNN (v1 L0–L4 & v2 continuous-$z$ + pair wet/dry) |
+| [`scripts/`](scripts/) | End-to-end TNG100-1/300-1 (`01_`–`08_`) & v2 multi-$z$ / SIMBA / Astrid / Illustris-1 suite (`22_`–`26_`) |
+| [`figures/`](figures/) & [`results/`](results/) | Publication PDF/PNG figures (`fig1`–`fig5`, `fig_ext1`–`fig_ext4`), summary CSVs, `SUMMARY_REPORT.md`, `EXTENSION_REPORT.md` |
 | [**GalaxyFlow256**](https://github.com/iwasakida/GalaxyFlow256) | Standalone repository for 256×256 galaxy image preprocessing & Conditional Latent Flow Matching |
 
 ```sh
 uv sync --python 3.12
 # Requires TNG_API_KEY from https://www.tng-project.org/
+# Core v1 (L0-L4 + TNG300-1)
 uv run python scripts/01_fetch_tng_catalogs.py --target-per-snap 3334
 uv run python scripts/02_fetch_sublink_trees.py --max-per-snap 3334 --workers 24
 uv run python scripts/06_fetch_kinematics.py
@@ -80,4 +90,11 @@ uv run python scripts/04_evaluate_info_limits.py
 uv run python scripts/05_make_figures.py
 uv run python scripts/07_fetch_tng300_crossval.py
 uv run python scripts/08_eval_tng300_crossval.py
+
+# Extended v2 (0<=z<=3, wet/dry, entropy maps, SIMBA/Astrid/Illustris-1 cross-sim)
+uv run python scripts/22_fetch_multiz_tng100.py --workers 24
+uv run python scripts/23_fetch_cross_sim_datasets.py
+uv run python scripts/24_train_v2_suite.py --epochs 45 --skip-existing
+uv run python scripts/25_evaluate_extensions.py
+uv run python scripts/26_make_extension_figures.py
 ```

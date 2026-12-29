@@ -34,8 +34,13 @@
    - **4.3 Merger-Type Degeneracy and the Kinematic Breakthrough**（Fig. 2, Table 3: L4 による Major merger AUROC 0.883 とスライディング窓の記憶減衰）
    - **4.4 Multi-Redshift Information Horizons**（Fig. 3a: $z=1.0, 0.5, 0.0$ の宇宙論的時間スケール依存）
    - **4.5 Zero-Shot Cross-Validation on TNG300-1**（Table 4, Fig. 5: 解像度頑健量 vs 敏感量の切り分け）
-5. **Section 5: Discussion and Limitations**
+5. **Section 5: Extended Information-Limit Analysis（v2 拡張解析）**
+   - **5.1 Continuous Multi-Redshift Conditioning ($0 \le z_{\mathrm{obs}} \le 3$) and Unseen-Redshift Calibration**（Table 5, Fig. 6: 11,659 銀河、未学習 $z=0.20, 1.50, 2.44$ の較正検証）
+   - **5.2 Both-Galaxies Wet/Dry Merger Posteriors and Observable Constraints**（Table 6, Fig. 7: 両銀河ガス分率 $f_{\mathrm{gas,pair}}$ に対する SFR・$Z_*$・色・$f_{\mathrm{gas}}$・環境の制約力ラダー）
+   - **5.3 Information Limit and Single-Observable Entropy Reduction Maps**（Fig. 8: ルックバック時間×質量比のエントロピー減少量マップと $+Z_*, +R_e, +\mathrm{Env}$ による Minor 合体縮退解消）
+   - **5.4 Zero-Shot Cross-Simulation Validation Across Hydrodynamical Physics Models**（Table 7, Fig. 9: CAMELS-SIMBA・CAMELS-Astrid・Illustris-1・TNG300-1 での合体時刻カバレッジ/バイアスと Wet/Dry 較正）
+6. **Section 6: Discussion and Limitations**
    - 観測サーベイ設計への示唆（測光/分光 vs 群カタログ vs IFU 面分光）。
-   - 限界と今後の課題（観測ノイズ注入、EAGLE/SIMBA/CAMELS でのサブグリッド物理ドメインシフト、孫世代分岐の拡張）。
-6. **Section 6: Conclusions**
-   - 4つの主要結論の箇条書き整理。
+   - 限界と今後の課題（観測ノイズ注入、EAGLE 追加およびマルチシミュレーション学習、孫世代分岐の拡張）。
+7. **Section 7: Conclusions**
+   - コア L0–L4 および v2 4拡張の主要結論の整理。
