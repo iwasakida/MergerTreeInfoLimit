@@ -135,7 +135,7 @@ def make_fig2_merger_degeneracy() -> None:
                 alpha=0.75,
                 label=f"{lv.split('_')[0]} Any ($\\mu\\geq 0.05$)",
             )
-    ax.set_title("(a) Cumulative Merger Detection AUROC vs Lookback Window", loc="left")
+    ax.set_title("(a) Merger discrimination by input tier", loc="left")
     ax.set_xlabel(r"Cumulative lookback window $[0,\, T]$ [Gyr]")
     ax.set_ylabel("Test AUROC")
     ax.set_ylim(0.45, 0.96)
@@ -155,13 +155,13 @@ def make_fig2_merger_degeneracy() -> None:
             if len(row):
                 mat[i, j] = float(row["auroc"].iloc[0])
 
-    im = ax2.imshow(mat, aspect="auto", cmap="viridis", vmin=0.50, vmax=0.85)
+    im = ax2.imshow(mat, aspect="auto", cmap="viridis", vmin=0.50, vmax=1.00)
     ax2.set_xticks(range(len(wins)))
     ax2.set_xticklabels([w.replace(" Gyr", "") for w in wins])
     ax2.set_yticks(range(len(mtypes)))
     ax2.set_yticklabels(mlabs)
     ax2.set_xlabel(r"Cumulative lookback window [Gyr]")
-    ax2.set_title("(b) L3 (+Env) Merger Type × Lookback AUROC Map", loc="left")
+    ax2.set_title("(b) Environment tier by merger type", loc="left")
     for i in range(len(mtypes)):
         for j in range(len(wins)):
             val = mat[i, j]
@@ -169,7 +169,7 @@ def make_fig2_merger_degeneracy() -> None:
                 txt_col = "white" if val < 0.68 else "black"
                 ax2.text(j, i, f"{val:.2f}", ha="center", va="center", color=txt_col, fontsize=8.5)
     cbar = fig.colorbar(im, ax=ax2, pad=0.02)
-    cbar.set_label("Test AUROC (0.50 = degenerate)")
+    cbar.set_label("Test AUROC (0.50 = chance ranking)")
 
     fig.tight_layout()
     save_fig(fig, "fig2_merger_degeneracy_map")
