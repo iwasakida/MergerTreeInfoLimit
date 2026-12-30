@@ -20,10 +20,12 @@ from scipy.ndimage import binary_dilation, gaussian_filter, label
 from scipy.optimize import brentq
 
 ROOT = Path(__file__).resolve().parents[1]
+GALAXY_FLOW_ROOT = Path("/Users/daiki/Desktop/研究/GalaxyFlow256")
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(GALAXY_FLOW_ROOT))
 
-from src.latent_flow_256 import LatentFlowMatching256, LatentUNet32, VAE_SCALE
+from src.pixel_flow_256 import PixelFlowUNet256, ZeroVAEPixelFlow256
 
 mod11 = import_module("11_render_merger_tree_visual")
 mod14 = import_module("14_render_hq_merger_tree")
@@ -34,9 +36,8 @@ sample_diverse_gnn_tree = mod14.sample_diverse_gnn_tree
 quantile_align_tng_to_manga = mod14.quantile_align_tng_to_manga
 
 DERIVED_DIR = ROOT / "data" / "derived"
-NEARBY_OK = DERIVED_DIR / "sdss_nearby_256" / "sdss_nearby_clean.parquet"
-MANGA_OK = DERIVED_DIR / "manga_crisp_256" / "manga_crisp_256_ok.parquet"
-MODELS_DIR = ROOT / "results" / "models"
+SDSS_12K_OK = GALAXY_FLOW_ROOT / "data" / "derived" / "sdss_12k_clean" / "sdss_12k_ok.parquet"
+PIXEL_FLOW_CKPT = GALAXY_FLOW_ROOT / "results" / "models" / "galaxy_pixel_flow_256.pt"
 FIG_DIR = ROOT / "figures"
 
 # IllustrisTNG / Planck15 flat LCDM cosmology
@@ -69,12 +70,7 @@ def boost_cosmic_vibrance(rgb: np.ndarray, sat: float = 1.15, sharp_amt: float =
 @torch.no_grad()
 def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> list[np.ndarray]:
     tng_meta = pd.read_parquet(DERIVED_DIR / "tree_metadata.parquet")
-    ckpt_path = MODELS_DIR / "latent_flow_256_nearby.pt"
-    if ckpt_path.exists() and NEARBY_OK.exists():
-        obs_df = pd.read_parquet(NEARBY_OK)
-    else:
-        ckpt_path = MODELS_DIR / "latent_flow_256_crisp.pt"
-        obs_df = pd.read_parquet(MANGA_OK)
+    obs_df = pd.read_parquet(SDSS_12K_OK)
 
     node_m = np.array([n.log_mstar for n in nodes], dtype=np.float32)
     node_ssfr = np.array([n.log_ssfr for n in nodes], dtype=np.float32)
@@ -88,39 +84,41 @@ def generate_256_node_images(nodes: list[TreeNode], device: torch.device) -> lis
         obs_df["log_ssfr"].to_numpy(dtype=np.float32),
     )
 
-    # Mostly dramatic face-on / moderately-inclined spirals (b/a = 0.70-0.90), plus 2 tilted spiral disks
-    rng = np.random.default_rng(2028)
+    # Mostly dramatic face-on / moderately-inclined spirals (b/a = 0.72-0.90), plus 2 tilted spiral disks
+    rng = np.random.default_rng(2030)
     ba_vals = []
+    conc_vals = []
     for i, n in enumerate(nodes):
         if n.node_id == 0:
-            ba_vals.append(0.86)  # Dramatic grand-design z=0 root spiral
+            ba_vals.append(0.86)
+            conc_vals.append(2.55)  # Grand massive spiral with golden bulge & sweeping arms
         elif i in (4, 11):
-            ba_vals.append(float(rng.uniform(0.52, 0.60)))  # Natural tilted spiral disk
+            ba_vals.append(float(rng.uniform(0.52, 0.60)))
+            conc_vals.append(float(np.clip(2.25 + 0.35 * ((-10.2 - ssfr_al[i]) / 1.8), 2.00, 2.75)))
         else:
-            ba_vals.append(float(rng.uniform(0.72, 0.90)))  # Crisp face-on grand-design spirals
+            ba_vals.append(float(rng.uniform(0.74, 0.90)))
+            conc_vals.append(float(np.clip(2.15 + 0.45 * ((-10.2 - ssfr_al[i]) / 1.8), 1.95, 2.85)))
     ba_arr = np.array(ba_vals, dtype=np.float32)
+    conc_arr = np.array(conc_vals, dtype=np.float32)
 
-    print(f"Using checkpoint: {ckpt_path.name} (aligned to {len(obs_df):,} real galaxies)", flush=True)
-    ck = torch.load(ckpt_path, map_location=device, weights_only=False)
-    model = LatentFlowMatching256(LatentUNet32(latent_ch=4, cond_in_dim=4, base_dim=ck["base_dim"])).to(device)
+    print(f"Using Zero-VAE Pixel-Space checkpoint: {PIXEL_FLOW_CKPT.name} (aligned to {len(obs_df):,} clean galaxies)", flush=True)
+    ck = torch.load(PIXEL_FLOW_CKPT, map_location=device, weights_only=False)
+    unet = PixelFlowUNet256(cond_in_dim=int(ck["cond_in_dim"]), base_dim=int(ck["base_dim"]))
+    model = ZeroVAEPixelFlow256(unet, time_shift=float(ck.get("time_shift", 3.0))).to(device)
     model.load_state_dict(ck["ema_state"])
     model.eval()
-    vae = AutoencoderKL.from_pretrained("stabilityai/sd-vae-ft-mse").to(device).eval()
 
-    cond_raw = np.stack([m_al, sfr_al, ssfr_al, ba_arr], axis=1).astype(np.float32)
+    cond_raw = np.stack([m_al, sfr_al, ssfr_al, ba_arr, conc_arr], axis=1).astype(np.float32)
     cond_norm = (cond_raw - ck["cond_mean"]) / ck["cond_std"]
 
-    # Sample 12 candidates per node and select the richest, sharpest grand-design spiral
-    n_cand = 12
+    # Sample 8 candidates per node directly in 256x256 pixel space (Zero VAE!)
+    n_cand = 8
     c_rep = torch.tensor(np.repeat(cond_norm, n_cand, axis=0), dtype=torch.float32, device=device)
-    z_all = model.sample_latents(c_rep, n_steps=50, cfg_scale=2.45, seed=2028)
-
-    decoded = []
-    for i in range(0, len(z_all), 8):
-        x = vae.decode(z_all[i : i + 8] / VAE_SCALE).sample
-        x = ((x.clamp(-1.0, 1.0) + 1.0) * 0.5).cpu().numpy()
-        decoded.append(np.transpose(x, (0, 2, 3, 1)))
-    imgs_all = np.concatenate(decoded, axis=0).reshape(len(nodes), n_cand, 256, 256, 3)
+    sampled = []
+    for i in range(0, len(c_rep), 16):
+        xb = model.sample(c_rep[i : i + 16], n_steps=60, cfg_scale=1.95, seed=2030 + i)
+        sampled.append(xb.permute(0, 2, 3, 1).cpu().numpy())
+    imgs_all = np.concatenate(sampled, axis=0).reshape(len(nodes), n_cand, 256, 256, 3)
 
     h, w = 256, 256
     yy, xx = np.mgrid[0:h, 0:w]
@@ -392,9 +390,9 @@ def render_256_tree(nodes: list[TreeNode], node_imgs: list[np.ndarray], root_inf
         fig.text(
             0.565,
             0.962,
-            f"Conditional Baryonic Merger Tree — Tree-GNN × GalaxyFlow256  (TNG100-1 Subfind {root_info['subfind_id']})",
+            f"Conditional Baryonic Merger Tree — Tree-GNN × Zero-VAE GalaxyFlow256  (TNG100-1 Subfind {root_info['subfind_id']})",
             color="#f8fafc",
-            fontsize=11.8,
+            fontsize=11.6,
             fontweight="bold",
             ha="center",
             va="center",
@@ -403,7 +401,7 @@ def render_256_tree(nodes: list[TreeNode], node_imgs: list[np.ndarray], root_inf
         fig.text(
             0.978,
             0.018,
-            "Conditional Tree-GNN (IllustrisTNG)  ×  GalaxyFlow256 (SDSS DR17 + Legacy DR10)",
+            "Conditional Tree-GNN (IllustrisTNG)  ×  Zero-VAE GalaxyFlow256 (SDSS DR17 + Legacy DR10)",
             color="#64748b",
             fontsize=7.6,
             ha="right",
