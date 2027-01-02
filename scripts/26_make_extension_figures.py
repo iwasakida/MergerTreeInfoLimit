@@ -329,14 +329,31 @@ def make_fig_ext4_cross_sim() -> None:
     df_wd = pd.read_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry.csv")
     df_rel = pd.read_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry_reliability.csv")
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.5))
-    sim_order = ["TNG100-1 (In-Domain)", "TNG300-1", "Illustris-1", "CAMELS-SIMBA", "CAMELS-Astrid"]
+    fig, axes = plt.subplots(1, 3, figsize=(15.8, 4.6))
+    sim_order = ["TNG100-1 (In-Domain)", "TNG300-1", "EAGLE", "Illustris-1", "CAMELS-SIMBA", "CAMELS-Astrid"]
     sim_colors = {
         "TNG100-1 (In-Domain)": "#222222",
         "TNG300-1": "#1f77b4",
-        "Illustris-1": "#9467bd",
+        "EAGLE": "#e7298a",
+        "Illustris-1": "#7570b3",
         "CAMELS-SIMBA": "#d95f02",
         "CAMELS-Astrid": "#1b9e77",
+    }
+    sim_markers = {
+        "TNG100-1 (In-Domain)": "o",
+        "TNG300-1": "s",
+        "EAGLE": "D",
+        "Illustris-1": "^",
+        "CAMELS-SIMBA": "v",
+        "CAMELS-Astrid": "P",
+    }
+    sim_ls = {
+        "TNG100-1 (In-Domain)": "-",
+        "TNG300-1": "--",
+        "EAGLE": "-",
+        "Illustris-1": "-.",
+        "CAMELS-SIMBA": "-",
+        "CAMELS-Astrid": ":",
     }
     present_sims = [s for s in sim_order if s in df_mt["sim"].unique()]
 
@@ -346,7 +363,7 @@ def make_fig_ext4_cross_sim() -> None:
     ax.axhline(0.80, color="#444444", ls="--", lw=1.0)
     sub_mt = df_mt[(df_mt["level"] == "L2_Phys") & (df_mt["z_bin"] == "All_z")]
     x = np.arange(len(present_sims))
-    w = 0.34
+    w = 0.36
     for idx_m, (mbin, mlbl, hatch) in enumerate([("Minor_0.05-0.25", r"Minor ($0.05\text{–}0.25$)", ""), ("Major_mu>=0.25", r"Major ($\geq 0.25$)", "//")]):
         vals = []
         for s in present_sims:
@@ -359,14 +376,14 @@ def make_fig_ext4_cross_sim() -> None:
         )
         for b, v in zip(bars, vals):
             if np.isfinite(v):
-                ax.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v*100:.0f}%", ha="center", va="bottom", fontsize=7.5)
+                ax.text(b.get_x() + b.get_width() / 2, v + 0.015, f"{v*100:.0f}%", ha="center", va="bottom", fontsize=7.0)
     ax.set_xticks(x)
-    ax.set_xticklabels([s.replace(" (In-Domain)", "\n(In-Dom)").replace("CAMELS-", "") for s in present_sims], fontsize=8.5)
-    ax.set_ylim(0.40, 1.02)
+    ax.set_xticklabels([s.replace(" (In-Domain)", "\n(In-Dom)").replace("CAMELS-", "") for s in present_sims], fontsize=8.0)
+    ax.set_ylim(0.40, 1.05)
     ax.set_ylabel(r"Merger-Time 80% CI Coverage")
     ax.set_title("(a) Zero-Shot Merger-Time Coverage", loc="left")
     ax.grid(axis="y", alpha=0.25, lw=0.6)
-    ax.legend(frameon=False, loc="lower left", fontsize=8.0)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.90, edgecolor="#cccccc", loc="lower left", fontsize=8.0)
 
     # (b) Merger-time estimation bias (Gyr) by simulation & redshift
     ax = axes[1]
@@ -380,14 +397,18 @@ def make_fig_ext4_cross_sim() -> None:
         for zb in z_order:
             r = sub_b[(sub_b["sim"] == s) & (sub_b["z_bin"] == zb)]
             vals.append(float(r["t_merge_bias_gyr"].iloc[0]) if len(r) > 0 else np.nan)
-        ax.plot(xz, vals, color=sim_colors[s], marker="o", ms=5.8, lw=1.9, label=s.replace("CAMELS-", ""))
+        ax.plot(
+            xz, vals,
+            color=sim_colors[s], marker=sim_markers[s], ls=sim_ls[s],
+            ms=5.8, lw=1.9, label=s.replace("CAMELS-", ""),
+        )
     ax.set_xticks(xz)
     ax.set_xticklabels(z_labels)
     ax.set_xlabel("Redshift bin")
     ax.set_ylabel(r"Merger-Time Bias $\mathbb{E}[\hat{t}_{\mathrm{merge}} - t_{\mathrm{true}}]$ [Gyr]")
     ax.set_title("(b) Merger-Time Bias Across Physics Models", loc="left")
     ax.grid(alpha=0.25, lw=0.6)
-    ax.legend(frameon=False, fontsize=7.8, loc="best")
+    ax.legend(frameon=False, fontsize=7.6, loc="best")
 
     # (c) Zero-shot Wet/Dry predicted probability vs empirical frequency
     ax = axes[2]
@@ -400,7 +421,8 @@ def make_fig_ext4_cross_sim() -> None:
         ece = float(sub_wd_all.loc[s, "ece"]) if s in sub_wd_all.index else np.nan
         ax.plot(
             rsub["pred_prob"], rsub["emp_freq"],
-            color=sim_colors[s], marker="o", ms=5.0, lw=1.8,
+            color=sim_colors[s], marker=sim_markers[s], ls=sim_ls[s],
+            ms=5.0, lw=1.8,
             label=f"{s.replace('CAMELS-', '').replace(' (In-Domain)', '')} (ECE={ece:.2f})",
         )
     ax.set_xlabel(r"Predicted $P(\mathrm{wet} \mid \mathrm{merger})$ (TNG-trained)")

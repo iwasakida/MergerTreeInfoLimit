@@ -548,18 +548,22 @@ def evaluate_ext4_cross_sim(
     tng_test_meta: pd.DataFrame,
     tng_test_trees: dict[str, np.ndarray],
     device: torch.device,
+    only_sim: str | None = None,
 ) -> None:
-    print("\n=== Ext 4: Zero-Shot Cross-Simulation Validation (SIMBA, Astrid, Illustris-1, TNG300-1) ===", flush=True)
-    datasets: list[tuple[str, pd.DataFrame, dict[str, np.ndarray], list[str]]] = [
-        ("TNG100-1 (In-Domain)", tng_test_meta, tng_test_trees, ["L1_Basic", "L2_Phys", "L2_PopStruct"]),
-    ]
+    print("\n=== Ext 4: Zero-Shot Cross-Simulation Validation (EAGLE, SIMBA, Astrid, Illustris-1, TNG300-1) ===", flush=True)
+    datasets: list[tuple[str, pd.DataFrame, dict[str, np.ndarray], list[str]]] = []
+    if only_sim is None or only_sim == "TNG100-1 (In-Domain)":
+        datasets.append(("TNG100-1 (In-Domain)", tng_test_meta, tng_test_trees, ["L1_Basic", "L2_Phys", "L2_PopStruct"]))
 
     for sim_label, meta_p, tree_p, levels in [
+        ("EAGLE", DERIVED_DIR / "cross_eagle_metadata.parquet", DERIVED_DIR / "cross_eagle_trees.npz", ["L1_Basic", "L2_Phys", "L3_PhysEnv"]),
         ("CAMELS-SIMBA", DERIVED_DIR / "cross_simba_metadata.parquet", DERIVED_DIR / "cross_simba_trees.npz", ["L1_Basic", "L2_Phys", "L3_PhysEnv"]),
         ("CAMELS-Astrid", DERIVED_DIR / "cross_astrid_metadata.parquet", DERIVED_DIR / "cross_astrid_trees.npz", ["L1_Basic", "L2_Phys", "L3_PhysEnv"]),
         ("Illustris-1", DERIVED_DIR / "cross_illustris1_metadata.parquet", DERIVED_DIR / "cross_illustris1_trees.npz", ["L1_Basic", "L2_Phys", "L2_PopStruct"]),
         ("TNG300-1", DERIVED_DIR / "tng300_metadata.parquet", DERIVED_DIR / "tng300_pruned_trees.npz", ["L1_Basic", "L2_Phys", "L2_PopStruct"]),
     ]:
+        if only_sim is not None and sim_label != only_sim:
+            continue
         if not meta_p.exists() or not tree_p.exists():
             print(f"  [skip] {sim_label} not found.")
             continue
@@ -696,9 +700,26 @@ def evaluate_ext4_cross_sim(
     df_mt = pd.DataFrame(mtime_rows)
     df_wd = pd.DataFrame(wd_rows)
     df_rel = pd.DataFrame(rel_rows)
-    df_mt.to_csv(RESULTS_DIR / "ext4_cross_sim_merger_time.csv", index=False)
-    df_wd.to_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry.csv", index=False)
-    df_rel.to_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry_reliability.csv", index=False)
+    if only_sim is not None:
+        for df_new, fname in [
+            (df_mt, "ext4_cross_sim_merger_time.csv"),
+            (df_wd, "ext4_cross_sim_wet_dry.csv"),
+            (df_rel, "ext4_cross_sim_wet_dry_reliability.csv"),
+        ]:
+            p = RESULTS_DIR / fname
+            if p.exists():
+                df_old = pd.read_csv(p)
+                df_old = df_old[df_old["sim"] != only_sim]
+                df_merged = pd.concat([df_old, df_new], ignore_index=True)
+            else:
+                df_merged = df_new
+            df_merged.to_csv(p, index=False)
+        df_mt = pd.read_csv(RESULTS_DIR / "ext4_cross_sim_merger_time.csv")
+        df_wd = pd.read_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry.csv")
+    else:
+        df_mt.to_csv(RESULTS_DIR / "ext4_cross_sim_merger_time.csv", index=False)
+        df_wd.to_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry.csv", index=False)
+        df_rel.to_csv(RESULTS_DIR / "ext4_cross_sim_wet_dry_reliability.csv", index=False)
     print("\n--- Cross-Sim Merger-Time Calibration (L2_Phys, All_z) ---")
     print(df_mt[(df_mt["level"] == "L2_Phys") & (df_mt["z_bin"] == "All_z")].to_string(index=False))
     print("\n--- Cross-Sim Wet/Dry Reliability (L2_Phys, All_z) ---")
@@ -706,10 +727,20 @@ def evaluate_ext4_cross_sim(
 
 
 def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only-sim", type=str, default=None, help="Evaluate only one cross-sim dataset and merge into ext4 CSVs")
+    args = ap.parse_args()
+
+    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    if args.only_sim is not None:
+        evaluate_ext4_cross_sim(pd.DataFrame(), {}, device, only_sim=args.only_sim)
+        print(f"\nIncremental cross-sim evaluation for {args.only_sim} completed!", flush=True)
+        return
+
     meta = pd.read_parquet(DERIVED_DIR / "v2_multiz_metadata.parquet")
     npz = np.load(DERIVED_DIR / "v2_multiz_trees.npz")
     t_grid = npz["t_grid"]
-    device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
 
     # Eval set for Ext 1: both held-out 'test' (z=0,0.5,1,2,3) and 'unseen_z' (z=0.2,1.5,2.44)
     eval_mask = meta["split"].isin(["test", "unseen_z"]).to_numpy()
